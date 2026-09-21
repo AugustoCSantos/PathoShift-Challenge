@@ -16,13 +16,6 @@ A definir
 
 ## Setup do ambiente
 
-Clone o repositório e entre na pasta:
-
-```bash
-git clone https://github.com/AugustoCSantos/PathoShift-Challenge.git
-cd PathoShift-Challenge
-```
-
 Crie e ative o ambiente virtual:
 
 ```bash
