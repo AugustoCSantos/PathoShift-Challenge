@@ -73,4 +73,7 @@ _(demais comandos serão adicionados conforme o pipeline for implementado)_
 - [x] Ambiente configurado (Python 3.12, venv, dependências)
 - [ ] Entrega 1 — Pathology Image Pipeline
 - [ ] Entrega 2 — Slide-aware Analysis
-- [ ] Entrega 3 — Robust Pathology System
+- [ ] Entrega 3 — Robust Pathology System- [ ] Tornar o repositório GitHub público (Settings > General > Danger Zone > Change repository visibility)
+- [ ] Revisar histórico de commits por dados sensíveis antes de tornar público (senhas, tokens, chaves)
+- [ ] Confirmar que o link do repositório no relatório está correto e acessível
+- [ ] Confirmar que `data/` não foi commitado (dataset não deve ir para o repositório)
