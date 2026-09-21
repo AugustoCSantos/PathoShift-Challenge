@@ -1,0 +1,24 @@
+# Ambiente virtual
+venv/
+env/
+.venv/
+
+# Dataset (não versionar)
+data/
+
+# Outputs pesados
+outputs/*.png
+outputs/error_examples/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.ipynb_checkpoints/
+
+# Configs locais / segredos
+.env
+
+# Sistema
+.DS_Store
+Thumbs.db
