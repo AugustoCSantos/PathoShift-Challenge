@@ -1,0 +1,30 @@
+# Semente aleatória para reprodutibilidade
+# Com a mesma seed, o split sai sempre igual, em qualquer máquina
+seed: 42
+
+data:
+  # Pasta raiz do BreakHis descompactado (contém histology_slides/)
+  root: data/BreaKHis_v1
+  # Aumentos usados: qualquer subconjunto de [40, 100, 200, 400]
+  magnifications: [40, 100, 200, 400]
+  # "binary" (benigno vs. maligno) ou "subtype" (8 subtipos)
+  task: binary
+
+split:
+  # Proporções por PACIENTE, estratificadas pela classe binária
+  # 70/15/15
+  train: 0.70
+  val: 0.15
+  test: 0.15
+
+eda:
+  # Pixel de fundo = pouco saturado E claro (HSV em 0-255, como no OpenCV)
+  bg_sat_max: 20
+  bg_val_min: 220
+  # Abaixo deste valor de variância do Laplaciano a imagem é considerada desfocada.
+  # Valor inicial; ajustem olhando fig_worst_focus.png e fig_quality.png.
+  focus_threshold: 50.0
+
+paths:
+  manifest: manifests/manifest.jsonl
+  outputs: outputs

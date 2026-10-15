@@ -5,10 +5,22 @@ env/
 
 # Dataset (não versionar)
 data/
+*.zip
+*.tar.gz
 
-# Outputs pesados
-outputs/*.png
-outputs/error_examples/
+# Outputs pesados (JSON/CSV leves continuam versionados)
+outputs/**/*.png
+outputs/**/*.jpg
+outputs/**/error_examples/
+
+# Modelos e caches de atributos
+*.pkl
+*.joblib
+*.pt
+*.pth
+*.npy
+*.npz
+cache/
 
 # Python
 __pycache__/
