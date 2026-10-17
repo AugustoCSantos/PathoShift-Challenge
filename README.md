@@ -12,7 +12,16 @@ Trabalho de Processamento de Imagens: pipeline de processamento e análise de im
 
 ## Dataset
 
-A definir
+[BreakHis](https://web.inf.ufpr.br/vri/databases/breast-cancer-histopathological-database-breakhis/) (UFPR): 7.909 imagens H&E de tumores de mama, 82 pacientes, aumentos 40×/100×/200×/400×, benigno × maligno em 8 subtipos. _(Confirmar com a disciplina se é o dataset oficial do trabalho.)_
+
+O dataset **não vai para o repositório** (4,3 GB). Cada pessoa baixa uma vez:
+
+```bash
+python src/download.py                    # baixa (retoma se cair) e extrai em data/BreaKHis_v1/
+python src/download.py --remove-archive   # idem, apagando o .tar.gz depois (libera ~4 GB)
+```
+
+O sha256 do arquivo é conferido com `data.archive_sha256` no `config.yaml`, para todos usarem exatamente o mesmo dataset. Só este script usa a internet; o resto do pipeline é offline.
 
 ## Setup do ambiente
 
@@ -41,6 +50,7 @@ pathoshift/
 ├── data/              # dataset baixado (não versionado — ver seção "Dataset")
 ├── manifests/         # manifest.jsonl gerado (paths + labels + split)
 ├── src/
+│   ├── download.py    # baixa e extrai o dataset (único passo com internet)
 │   ├── prepare.py     # leitura + validação + geração do manifesto
 │   ├── eda.py          # análise exploratória
 │   ├── preprocess.py  # pré-processamento (normalização de cor, rejeição de fundo etc.)
@@ -59,7 +69,7 @@ pathoshift/
 
 ## Como rodar
 
-Sempre a partir da raiz do projeto, nesta ordem:
+Sempre a partir da raiz do projeto, nesta ordem (depois de `python src/download.py`):
 
 ```bash
 python src/prepare.py --input data/BreaKHis_v1   # valida as imagens, split por paciente -> manifests/manifest.jsonl

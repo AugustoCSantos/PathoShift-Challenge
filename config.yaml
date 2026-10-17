@@ -5,6 +5,11 @@ seed: 42
 data:
   # Pasta raiz do BreakHis descompactado (contém histology_slides/)
   root: data/BreaKHis_v1
+  # Origem oficial (UFPR), usada só por src/download.py; o resto é offline.
+  url: https://www.inf.ufpr.br/vri/databases/BreaKHis_v1.tar.gz
+  # sha256 do .tar.gz. Vazio = não confere. Depois do 1º download, copie o
+  # valor impresso pelo download.py para que todos confiram o mesmo arquivo.
+  archive_sha256: d118014cf8a58f6d1fc4571e55efb523c932c85cfba2fb05627e455fc40bd640
   # Aumentos usados: qualquer subconjunto de [40, 100, 200, 400]
   magnifications: [40, 100, 200, 400]
   # "binary" (benigno vs. maligno) ou "subtype" (8 subtipos)

@@ -84,20 +84,20 @@ def scan_breakhis(root: Path, project_root: Path, magnifications: list[int]):
     for path in files:
         m = BREAKHIS_RE.match(path.name)
         if not m:
-            problems["nome_fora_do_padrao"].append(str(path))
+            problems["nome_fora_do_padrao"].append(manifest_path(path, project_root))
             continue
         mag = int(m["mag"])
         if mag not in magnifications:
             continue
         info, err = check_image(path)
         if info is None:
-            problems["imagem_ilegivel"].append({"path": str(path), "erro": err})
+            problems["imagem_ilegivel"].append({"path": manifest_path(path, project_root), "erro": err})
             continue
         if err:
-            problems["modo_nao_rgb_mantida"].append({"path": str(path), "erro": err})
+            problems["modo_nao_rgb_mantida"].append({"path": manifest_path(path, project_root), "erro": err})
         if (info["width"], info["height"]) != EXPECTED_SIZE:
             problems["tamanho_inesperado"].append(
-                {"path": str(path), "size": [info["width"], info["height"]]}
+                {"path": manifest_path(path, project_root), "size": [info["width"], info["height"]]}
             )
         records.append({
             "id": path.stem,
