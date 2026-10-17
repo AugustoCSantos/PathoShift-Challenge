@@ -1,13 +1,13 @@
 {
   "stage": "eda",
-  "started_utc": "2026-10-17T02:39:43+00:00",
-  "total_seconds": 68.959,
+  "started_utc": "2026-10-17T02:47:30+00:00",
+  "total_seconds": 62.149,
   "step_seconds": {
-    "counts": 0.339,
-    "image_stats": 63.895,
-    "figures": 4.696
+    "counts": 0.275,
+    "image_stats": 58.317,
+    "figures": 3.539
   },
-  "peak_memory_mb": 516.0,
+  "peak_memory_mb": 512.2,
   "seed": 42,
   "config": {
     "seed": 42,
@@ -98,7 +98,7 @@
       "cache": "cache"
     }
   },
-  "git_commit": "21fce25cf71ff83011480e97f0147a0a8267340f-dirty",
+  "git_commit": "e82c3c252bfa2e87e401a25a39767fea12fdf55c",
   "python": "3.12.3",
   "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.39",
   "cpu_count": 12,

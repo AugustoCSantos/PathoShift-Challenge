@@ -1,14 +1,14 @@
 {
   "stage": "preprocess",
-  "started_utc": "2026-10-17T02:40:56+00:00",
-  "total_seconds": 12.558,
+  "started_utc": "2026-10-17T02:48:35+00:00",
+  "total_seconds": 11.156,
   "step_seconds": {
-    "fit_reinhard": 4.232,
-    "fit_macenko": 2.939,
-    "macenko_fallback_check": 3.479,
-    "figure": 1.905
+    "fit_reinhard": 3.87,
+    "fit_macenko": 2.71,
+    "macenko_fallback_check": 2.808,
+    "figure": 1.767
   },
-  "peak_memory_mb": 633.0,
+  "peak_memory_mb": 632.2,
   "seed": 42,
   "config": {
     "seed": 42,
@@ -99,7 +99,7 @@
       "cache": "cache"
     }
   },
-  "git_commit": "21fce25cf71ff83011480e97f0147a0a8267340f-dirty",
+  "git_commit": "e82c3c252bfa2e87e401a25a39767fea12fdf55c",
   "python": "3.12.3",
   "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.39",
   "cpu_count": 12,

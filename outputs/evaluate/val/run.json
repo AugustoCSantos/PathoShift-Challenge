@@ -1,19 +1,19 @@
 {
   "stage": "evaluate_val",
-  "started_utc": "2026-10-17T02:15:53+00:00",
-  "total_seconds": 1.663,
+  "started_utc": "2026-10-17T02:52:10+00:00",
+  "total_seconds": 1.693,
   "step_seconds": {
-    "features": 0.002,
+    "features": 0.003,
     "predict": 0.009
   },
-  "peak_memory_mb": 593.9,
+  "peak_memory_mb": 590.5,
   "seed": 42,
   "config": {
     "seed": 42,
     "data": {
       "root": "data/BreaKHis_v1",
       "url": "https://www.inf.ufpr.br/vri/databases/BreaKHis_v1.tar.gz",
-      "archive_sha256": null,
+      "archive_sha256": "d118014cf8a58f6d1fc4571e55efb523c932c85cfba2fb05627e455fc40bd640",
       "magnifications": [
         40,
         100,
@@ -97,7 +97,7 @@
       "cache": "cache"
     }
   },
-  "git_commit": "ff458acbe04def826a2a4fbe69f49d157108c1d8-dirty",
+  "git_commit": "e82c3c252bfa2e87e401a25a39767fea12fdf55c",
   "python": "3.12.3",
   "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.39",
   "cpu_count": 12,

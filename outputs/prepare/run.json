@@ -1,13 +1,13 @@
 {
   "stage": "prepare",
-  "started_utc": "2026-10-17T02:38:25+00:00",
-  "total_seconds": 74.063,
+  "started_utc": "2026-10-17T02:46:24+00:00",
+  "total_seconds": 62.255,
   "step_seconds": {
-    "scan_and_validate": 73.991,
+    "scan_and_validate": 62.183,
     "duplicates_and_conflicts": 0.006,
-    "split": 0.003
+    "split": 0.006
   },
-  "peak_memory_mb": 396.1,
+  "peak_memory_mb": 396.9,
   "seed": 42,
   "config": {
     "seed": 42,
@@ -98,7 +98,7 @@
       "cache": "cache"
     }
   },
-  "git_commit": "21fce25cf71ff83011480e97f0147a0a8267340f-dirty",
+  "git_commit": "e82c3c252bfa2e87e401a25a39767fea12fdf55c",
   "python": "3.12.3",
   "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.39",
   "cpu_count": 12,
