@@ -1,0 +1,308 @@
+"""Pré-processamento: máscara de fundo e normalização de cor (Reinhard / Macenko).
+
+Uso (gera a figura de antes/depois e os parâmetros dos normalizadores):
+    python src/preprocess.py --config config.yaml
+
+Os normalizadores são AJUSTADOS SÓ COM IMAGENS DE TREINO. A mesma
+transformação é depois aplicada a treino, validação e teste.
+
+Saídas em outputs/preprocess/:
+    normalizer_reinhard.json, normalizer_macenko.json   parâmetros ajustados
+    fig_preprocess_examples.png                         antes/depois
+    run.json
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+import cv2
+import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from utils import RunLog, load_config, set_seed  # noqa: E402
+
+
+# --------------------------------------------------------------------------- leitura
+
+def load_rgb(path: str, resize: float = 1.0) -> np.ndarray:
+    bgr = cv2.imread(path, cv2.IMREAD_COLOR)
+    if bgr is None:
+        raise FileNotFoundError(path)
+    if resize != 1.0:
+        bgr = cv2.resize(bgr, None, fx=resize, fy=resize, interpolation=cv2.INTER_AREA)
+    return cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB)
+
+
+# --------------------------------------------------------------------------- fundo
+
+def tissue_mask(rgb: np.ndarray, sat_max: int = 20, val_min: int = 220,
+                fallback: bool = True) -> np.ndarray:
+    """True = tecido. Fundo = pixel claro (V alto) e pouco saturado (S baixo).
+
+    Uma abertura morfológica remove pontos isolados classificados como tecido.
+    Com fallback, imagem quase sem tecido (< 1%) usa a imagem inteira; o EDA
+    desliga o fallback para medir a fração de fundo real.
+    """
+    hsv = cv2.cvtColor(rgb, cv2.COLOR_RGB2HSV)
+    background = (hsv[..., 1] <= sat_max) & (hsv[..., 2] >= val_min)
+    tissue = (~background).astype(np.uint8)
+    tissue = cv2.morphologyEx(tissue, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
+    mask = tissue.astype(bool)
+    if fallback and mask.sum() < 0.01 * mask.size:
+        mask[:] = True
+    return mask
+
+
+# --------------------------------------------------------------------------- Reinhard
+
+def _rgb_to_lab(rgb):
+    return cv2.cvtColor(rgb.astype(np.float32) / 255.0, cv2.COLOR_RGB2LAB)  # L 0-100
+
+
+def _lab_to_rgb(lab):
+    rgb = cv2.cvtColor(lab.astype(np.float32), cv2.COLOR_LAB2RGB)
+    return np.clip(rgb * 255.0, 0, 255).astype(np.uint8)
+
+
+class ReinhardNormalizer:
+    """Iguala média e desvio de cada canal LAB do tecido aos valores do treino.
+
+    Reinhard et al., 2001. Parâmetros de referência = média, sobre as imagens
+    de treino, das médias e desvios por imagem (só pixels de tecido).
+    """
+    name = "reinhard"
+
+    def __init__(self, mean=None, std=None):
+        self.mean = None if mean is None else np.asarray(mean, dtype=np.float32)
+        self.std = None if std is None else np.asarray(std, dtype=np.float32)
+
+    def fit(self, images, masks):
+        means, stds = [], []
+        for rgb, m in zip(images, masks):
+            lab = _rgb_to_lab(rgb)[m]
+            means.append(lab.mean(axis=0))
+            stds.append(lab.std(axis=0))
+        self.mean = np.mean(means, axis=0).astype(np.float32)
+        self.std = np.mean(stds, axis=0).astype(np.float32)
+        return self
+
+    def transform(self, rgb, mask):
+        lab = _rgb_to_lab(rgb)
+        src = lab[mask]
+        mu, sd = src.mean(axis=0), src.std(axis=0) + 1e-6
+        out = lab.copy()
+        out[mask] = (src - mu) / sd * self.std + self.mean
+        return _lab_to_rgb(out)
+
+    def to_dict(self):
+        return {"method": self.name, "mean_Lab": self.mean.tolist(), "std_Lab": self.std.tolist()}
+
+
+# --------------------------------------------------------------------------- Macenko
+
+IO = 255.0
+
+
+def _optical_density(pixels_rgb):
+    return -np.log((pixels_rgb.astype(np.float64) + 1.0) / (IO + 1.0))
+
+
+class MacenkoNormalizer:
+    """Separa hematoxilina e eosina pela densidade óptica e reprojeta na referência.
+
+    Macenko et al., 2009. Cada imagem tem sua matriz de corantes estimada; as
+    concentrações são reescaladas para o percentil 99 da referência e a imagem é
+    reconstruída com a matriz de corantes da referência (ajustada no treino).
+    """
+    name = "macenko"
+
+    def __init__(self, stain_matrix=None, max_conc=None, alpha=1.0, beta=0.15):
+        self.HE = None if stain_matrix is None else np.asarray(stain_matrix)
+        self.max_conc = None if max_conc is None else np.asarray(max_conc)
+        self.alpha, self.beta = alpha, beta
+
+    def _stain_matrix(self, od):
+        od = od[(od > self.beta).all(axis=1)]
+        if len(od) < 100:
+            raise ValueError("poucos pixels de tecido para estimar os corantes")
+        _, eigvecs = np.linalg.eigh(np.cov(od.T))
+        plane = eigvecs[:, 1:3]                          # 2 maiores autovetores
+        plane = plane * np.sign(plane.sum(axis=0))       # orienta para OD positiva
+        proj = od @ plane
+        phi = np.arctan2(proj[:, 1], proj[:, 0])
+        lo, hi = np.percentile(phi, self.alpha), np.percentile(phi, 100 - self.alpha)
+        v1 = plane @ np.array([np.cos(lo), np.sin(lo)])
+        v2 = plane @ np.array([np.cos(hi), np.sin(hi)])
+        he = np.stack([v1, v2] if v1[0] > v2[0] else [v2, v1], axis=1)  # H primeiro
+        return he / np.linalg.norm(he, axis=0, keepdims=True)           # 3x2
+
+    @staticmethod
+    def _concentrations(od, he):
+        return np.linalg.lstsq(he, od.T, rcond=None)[0]  # 2xN
+
+    def fit(self, images, masks, max_pixels=200_000, seed=0):
+        rng = np.random.default_rng(seed)
+        pix = np.concatenate([rgb[m] for rgb, m in zip(images, masks)])
+        if len(pix) > max_pixels:
+            pix = pix[rng.choice(len(pix), max_pixels, replace=False)]
+        od = _optical_density(pix)
+        self.HE = self._stain_matrix(od)
+        conc = np.clip(self._concentrations(od, self.HE), 0, None)
+        self.max_conc = np.percentile(conc, 99, axis=1)
+        return self
+
+    # Se os vetores H e E estimados numa imagem forem quase paralelos (cosseno
+    # acima disto), a separação é instável e usamos a matriz de referência.
+    MAX_STAIN_COSINE = 0.95
+
+    def estimate_stains(self, rgb, mask):
+        """Matriz de corantes da imagem, ou a de referência se a estimativa falhar."""
+        try:
+            he = self._stain_matrix(_optical_density(rgb[mask]))
+        except (ValueError, np.linalg.LinAlgError):
+            return self.HE, True
+        if float(he[:, 0] @ he[:, 1]) > self.MAX_STAIN_COSINE:
+            return self.HE, True
+        return he, False
+
+    def transform(self, rgb, mask):
+        he, _ = self.estimate_stains(rgb, mask)
+        od = _optical_density(rgb[mask])
+        conc = np.clip(self._concentrations(od, he), 0, None)  # sem concentração negativa
+        max_c = np.percentile(conc, 99, axis=1)
+        conc *= (self.max_conc / np.maximum(max_c, 1e-6))[:, None]
+        out = rgb.copy()  # fundo (fora da máscara) é mantido como está
+        out[mask] = np.clip(IO * np.exp(-(self.HE @ conc)).T, 0, 255).astype(np.uint8)
+        return out
+
+    def to_dict(self):
+        return {"method": self.name, "stain_matrix_HE": self.HE.tolist(),
+                "max_conc_p99": self.max_conc.tolist(),
+                "alpha": self.alpha, "beta": self.beta}
+
+
+NORMALIZERS = {"reinhard": ReinhardNormalizer, "macenko": MacenkoNormalizer}
+
+
+def normalizer_from_dict(d: dict | None):
+    if not d:
+        return None
+    if d["method"] == "reinhard":
+        return ReinhardNormalizer(d["mean_Lab"], d["std_Lab"])
+    return MacenkoNormalizer(d["stain_matrix_HE"], d["max_conc_p99"], d["alpha"], d["beta"])
+
+
+def fit_normalizer(method: str, train_records: list[dict], cfg: dict, rng):
+    """Ajusta o normalizador numa amostra do TREINO (nunca validação/teste)."""
+    assert all(r["split"] == "train" for r in train_records), "normalizador só no treino"
+    n = min(cfg["preprocess"]["normalizer_fit_images"], len(train_records))
+    idx = rng.choice(len(train_records), n, replace=False)
+    resize = cfg["preprocess"]["resize"]
+    images = [load_rgb(train_records[i]["path"], resize) for i in sorted(idx)]
+    masks = [tissue_mask(im, cfg["eda"]["bg_sat_max"], cfg["eda"]["bg_val_min"]) for im in images]
+    norm = NORMALIZERS[method]()
+    if method == "macenko":
+        norm.fit(images, masks, seed=cfg["seed"])
+    else:
+        norm.fit(images, masks)
+    return norm
+
+
+# --------------------------------------------------------------------------- pipeline
+
+def preprocess_image(path: str, variant: dict, normalizer, cfg: dict):
+    """Lê, redimensiona, calcula a máscara e normaliza a cor.
+
+    Devolve (rgb, mask). Sem máscara de fundo, a máscara cobre a imagem toda.
+    """
+    rgb = load_rgb(path, cfg["preprocess"]["resize"])
+    mask = tissue_mask(rgb, cfg["eda"]["bg_sat_max"], cfg["eda"]["bg_val_min"])
+    if normalizer is not None:
+        rgb = normalizer.transform(rgb, mask)
+    if not variant.get("background_mask", True):
+        mask = np.ones(mask.shape, dtype=bool)
+    return rgb, mask
+
+
+# --------------------------------------------------------------------------- figura
+
+def fig_examples(records, normalizers, cfg, out_path, rng, n=4):
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    picks = [records[i] for i in rng.choice(len(records), min(n, len(records)), replace=False)]
+    cols = ["Original", "Máscara de tecido", "Reinhard", "Macenko"]
+    fig, axes = plt.subplots(len(picks), len(cols), figsize=(len(cols) * 2.6, len(picks) * 1.9),
+                             constrained_layout=True)
+    axes = np.atleast_2d(axes)
+    for i, r in enumerate(picks):
+        rgb = load_rgb(r["path"], cfg["preprocess"]["resize"])
+        mask = tissue_mask(rgb, cfg["eda"]["bg_sat_max"], cfg["eda"]["bg_val_min"])
+        shown = rgb.copy()
+        shown[~mask] = (shown[~mask] * 0.25 + np.array([30, 30, 30]) * 0.75).astype(np.uint8)
+        panels = [rgb, shown, normalizers["reinhard"].transform(rgb, mask),
+                  normalizers["macenko"].transform(rgb, mask)]
+        for j, img in enumerate(panels):
+            axes[i, j].imshow(img)
+            axes[i, j].axis("off")
+            if i == 0:
+                axes[i, j].set_title(cols[j], fontsize=10)
+        axes[i, 0].text(-0.04, 0.5, f'{r["label"]}\n{r["patient_id"]}', transform=axes[i, 0].transAxes,
+                        rotation=90, va="center", ha="right", fontsize=8)
+    fig.suptitle("Pré-processamento (fundo escurecido = fora da máscara)", x=0.01, ha="left",
+                 fontweight="bold")
+    fig.savefig(out_path, dpi=200, bbox_inches="tight")
+    plt.close(fig)
+
+
+def main():
+    ap = argparse.ArgumentParser(description="Ajusta normalizadores no treino e gera figura")
+    ap.add_argument("--config", default="config.yaml")
+    args = ap.parse_args()
+
+    cfg = load_config(args.config)
+    set_seed(cfg["seed"])
+    rng = np.random.default_rng(cfg["seed"])
+    out_dir = Path(cfg["paths"]["outputs"]) / "preprocess"
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    with open(cfg["paths"]["manifest"], encoding="utf-8") as f:
+        records = [json.loads(line) for line in f if line.strip()]
+    train = [r for r in records if r["split"] == "train"]
+
+    run = RunLog("preprocess", cfg)
+    normalizers = {}
+    for method in ("reinhard", "macenko"):
+        with run.step(f"fit_{method}"):
+            # rng novo por método, como no train.py: os parâmetros salvos aqui
+            # são idênticos aos que vão para o model.joblib.
+            normalizers[method] = fit_normalizer(method, train, cfg,
+                                                 np.random.default_rng(cfg["seed"]))
+        (out_dir / f"normalizer_{method}.json").write_text(
+            json.dumps(normalizers[method].to_dict(), indent=2), encoding="utf-8")
+    with run.step("macenko_fallback_check"):
+        # Em quantas imagens de treino a estimativa de corantes do Macenko falha
+        # e a matriz de referência é usada (número para o relatório).
+        sample = [train[i] for i in rng.choice(len(train), min(200, len(train)), replace=False)]
+        fallbacks = 0
+        for r in sample:
+            rgb = load_rgb(r["path"], cfg["preprocess"]["resize"])
+            mask = tissue_mask(rgb, cfg["eda"]["bg_sat_max"], cfg["eda"]["bg_val_min"])
+            fallbacks += normalizers["macenko"].estimate_stains(rgb, mask)[1]
+        run.extra["macenko_fallback"] = {"checked": len(sample), "fallbacks": int(fallbacks)}
+    with run.step("figure"):
+        fig_examples(train, normalizers, cfg, out_dir / "fig_preprocess_examples.png", rng)
+    run.save(out_dir)
+    fb = run.extra["macenko_fallback"]
+    print(f"Normalizadores ajustados em até {cfg['preprocess']['normalizer_fit_images']} imagens de "
+          f"treino; figura e parâmetros em {out_dir}/")
+    print(f"Macenko usou a matriz de referência em {fb['fallbacks']} de {fb['checked']} "
+          f"imagens de treino verificadas")
+
+
+if __name__ == "__main__":
+    main()

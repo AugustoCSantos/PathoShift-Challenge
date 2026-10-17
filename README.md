@@ -29,6 +29,7 @@ source venv/bin/activate
 
 ```bash
 pip install -r requirements.txt
+# opcional, para notebooks: pip install -r requirements-dev.txt
 ```
 
 > Este projeto foi desenvolvido para rodar em **CPU** (sem GPU dedicada). O PyTorch instalado é a versão `+cpu`. Se alguém tiver GPU NVIDIA, pode reinstalar a versão com CUDA normalmente — o pipeline funciona em ambos os casos.
@@ -48,32 +49,31 @@ pathoshift/
 │   ├── evaluate.py      # métricas, matriz de confusão, exemplos de erro
 │   └── utils.py          # seed, logging, config
 ├── config.yaml          # hiperparâmetros, seed, versões
-├── outputs/             # métricas, gráficos, exemplos de erro (não versionado)
-├── requirements.txt
+├── outputs/             # métricas e tabelas (JSON/CSV versionados; PNGs não)
+├── cache/               # atributos já calculados (não versionado)
+├── requirements.txt     # dependências do pipeline
+├── requirements-dev.txt # extras para notebooks (opcional)
 ├── .gitignore
 └── README.md
 ```
 
-## Como rodar _(em construção)_
+## Como rodar
+
+Sempre a partir da raiz do projeto, nesta ordem:
 
 ```bash
-python src/prepare.py --input data/ --output manifests/manifest.jsonl
+python src/prepare.py --input data/BreaKHis_v1   # valida as imagens, split por paciente -> manifests/manifest.jsonl
+python src/eda.py                                # análise exploratória (só treino) -> outputs/eda/
+python src/preprocess.py                         # ajusta normalizadores no treino + figura -> outputs/preprocess/
+python src/train.py                              # ablação do pré-processamento NA VALIDAÇÃO -> outputs/train/
+python src/evaluate.py --split val               # métricas na validação (quantas vezes quiser)
+python src/evaluate.py --split test              # UMA vez, no fim, com o modelo já escolhido
 ```
 
-_(demais comandos serão adicionados conforme o pipeline for implementado)_
+`data/` pode ser um link simbólico para outro disco. Se o código de `model.py` ou `preprocess.py` mudar, o cache de atributos é refeito automaticamente.
 
 ## Reprodutibilidade
 
 - Seed fixa definida em `config.yaml`
-- Versões de dependências travadas em `requirements.txt` (`pip freeze`)
+- Versões das dependências diretas travadas em `requirements.txt`; versões efetivas, commit, tempo e memória gravados em `outputs/<etapa>/run.json`
 - Splits de treino/validação/teste separados por paciente/lâmina, sem vazamento de dados
-
-## Status
-
-- [x] Ambiente configurado (Python 3.12, venv, dependências)
-- [ ] Entrega 1 — Pathology Image Pipeline
-- [ ] Entrega 2 — Slide-aware Analysis
-- [ ] Entrega 3 — Robust Pathology System- [ ] Tornar o repositório GitHub público (Settings > General > Danger Zone > Change repository visibility)
-- [ ] Revisar histórico de commits por dados sensíveis antes de tornar público (senhas, tokens, chaves)
-- [ ] Confirmar que o link do repositório no relatório está correto e acessível
-- [ ] Confirmar que `data/` não foi commitado (dataset não deve ir para o repositório)

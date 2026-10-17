@@ -5,7 +5,6 @@ import json
 import os
 import platform
 import random
-import resource
 import subprocess
 import sys
 import time
@@ -17,11 +16,16 @@ from pathlib import Path
 import numpy as np
 import yaml
 
+try:
+    import resource  # só Linux/macOS
+except ImportError:  # Windows
+    resource = None
+
 # Bibliotecas cujas versões vão para o run.json
 TRACKED_PACKAGES = [
     "numpy", "pillow", "pyyaml", "scikit-learn", "scikit-image",
     "opencv-python", "opencv-python-headless", "torch", "torchvision",
-    "matplotlib", "pandas",
+    "matplotlib", "pandas", "joblib", "scipy",
 ]
 
 
@@ -34,6 +38,8 @@ def set_seed(seed: int) -> None:
     """Fixa todas as fontes de aleatoriedade usadas no projeto."""
     random.seed(seed)
     np.random.seed(seed)
+    # Não muda o hash do processo atual (já iniciado), mas vale para os
+    # processos filhos (ex.: workers do joblib), que herdam o ambiente.
     os.environ["PYTHONHASHSEED"] = str(seed)
     try:
         import torch
@@ -67,10 +73,13 @@ def git_commit() -> str | None:
         return None
 
 
-def peak_memory_mb() -> float:
-    """Pico de memória residente do processo (Linux: ru_maxrss em KB)."""
-    kb = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
-    return round(kb / 1024, 1)
+def peak_memory_mb() -> float | None:
+    """Pico de memória residente do processo (None no Windows)."""
+    if resource is None:
+        return None
+    rss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+    # ru_maxrss: KB no Linux, bytes no macOS
+    return round(rss / (1024 * 1024 if sys.platform == "darwin" else 1024), 1)
 
 
 class RunLog:

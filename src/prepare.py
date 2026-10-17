@@ -1,4 +1,4 @@
-#Leitura validada do BreakHis, split por paciente e geração do manifesto.
+"""Leitura validada do BreakHis, split por paciente e geração do manifesto."""
 
 from __future__ import annotations
 
@@ -6,6 +6,7 @@ import argparse
 import csv
 import hashlib
 import json
+import os
 import re
 import sys
 from collections import Counter, defaultdict
@@ -55,8 +56,26 @@ def check_image(path: Path) -> tuple[dict | None, str | None]:
     return {"width": w, "height": h, "mode": mode}, None
 
 
+def manifest_path(path: Path, project_root: Path) -> str:
+    """Caminho gravado no manifesto.
+
+    Relativo ao projeto quando a imagem está dentro dele (manifesto portátil
+    entre máquinas); absoluto quando está fora (ex.: /input no Docker).
+    Symlinks não são resolvidos: data/ pode apontar para outro disco.
+    """
+    absolute = Path(os.path.abspath(path))
+    if absolute.is_relative_to(project_root):
+        return absolute.relative_to(project_root).as_posix()
+    return absolute.as_posix()
+
+
 def scan_breakhis(root: Path, project_root: Path, magnifications: list[int]):
-    """Percorre o BreakHis e devolve (registros válidos, problemas)."""
+    """Percorre o BreakHis e devolve (registros válidos, problemas).
+
+    Imagem ilegível fica fora do manifesto. Tamanho inesperado ou modo diferente
+    de RGB ficam no manifesto (cv2.imread com IMREAD_COLOR converte para 3
+    canais) e são listados em validation.json para o relatório.
+    """
     records, problems = [], defaultdict(list)
     files = sorted(root.rglob("*.png"))
     if not files:
@@ -71,17 +90,18 @@ def scan_breakhis(root: Path, project_root: Path, magnifications: list[int]):
         if mag not in magnifications:
             continue
         info, err = check_image(path)
+        if info is None:
+            problems["imagem_ilegivel"].append({"path": str(path), "erro": err})
+            continue
         if err:
-            problems["imagem_invalida"].append({"path": str(path), "erro": err})
-            if info is None:
-                continue
-        if info and (info["width"], info["height"]) != EXPECTED_SIZE:
+            problems["modo_nao_rgb_mantida"].append({"path": str(path), "erro": err})
+        if (info["width"], info["height"]) != EXPECTED_SIZE:
             problems["tamanho_inesperado"].append(
                 {"path": str(path), "size": [info["width"], info["height"]]}
             )
         records.append({
             "id": path.stem,
-            "path": path.resolve().relative_to(project_root).as_posix(),
+            "path": manifest_path(path, project_root),
             "patient_id": f'{m["year"]}-{m["pid"]}',
             "label_binary": "malignant" if m["cls"] == "M" else "benign",
             "label_subtype": SUBTYPES.get(m["sub"], m["sub"]),
@@ -95,10 +115,12 @@ def scan_breakhis(root: Path, project_root: Path, magnifications: list[int]):
 
 
 def find_duplicates_and_conflicts(records, problems):
+    # Agrupa por caminho (único), não por id: cópias do mesmo arquivo em pastas
+    # diferentes (ex.: zip extraído duas vezes) têm o mesmo id.
     by_hash = defaultdict(list)
     for r in records:
-        by_hash[r["sha256"]].append(r["id"])
-    dups = [ids for ids in by_hash.values() if len(ids) > 1]
+        by_hash[r["sha256"]].append(r["path"])
+    dups = [paths for paths in by_hash.values() if len(paths) > 1]
     if dups:
         problems["duplicatas_exatas"] = dups
 
@@ -113,17 +135,31 @@ def find_duplicates_and_conflicts(records, problems):
 
 
 def drop_duplicates(records, dups):
-    """Mantém a primeira ocorrência de cada imagem idêntica."""
-    drop = {i for ids in dups for i in ids[1:]}
-    return [r for r in records if r["id"] not in drop]
+    """Mantém a primeira ocorrência (ordem de caminho) de cada imagem idêntica."""
+    drop = {p for paths in dups for p in paths[1:]}
+    return [r for r in records if r["path"] not in drop]
+
+
+def check_unique_ids(records):
+    """O id (nome do arquivo) é chave do cache, das predições e dos erros."""
+    by_id = defaultdict(list)
+    for r in records:
+        by_id[r["id"]].append(r["path"])
+    repeated = {i: paths for i, paths in by_id.items() if len(paths) > 1}
+    if repeated:
+        example = next(iter(repeated.items()))
+        raise SystemExit(f"{len(repeated)} nome(s) de arquivo repetido(s) com conteúdo diferente, "
+                         f"ex.: {example}. Confira se há mais de uma versão do dataset em data.root.")
 
 
 def split_by_patient(records, fractions: dict, seed: int, stratify_key="label_binary"):
     """Split estratificado em nível de PACIENTE.
 
-    Cada paciente recebe a classe majoritária das suas imagens; dentro de cada
-    classe os pacientes são embaralhados e divididos nas proporções pedidas.
-    Assim nenhum paciente aparece em mais de uma partição.
+    Cada paciente recebe a classe majoritária (de stratify_key) das suas imagens;
+    dentro de cada classe os pacientes são embaralhados e divididos nas
+    proporções pedidas. Assim nenhum paciente aparece em mais de uma partição.
+    Estratificar por subtipo também equilibra a classe binária (cada subtipo é
+    só benigno ou só maligno) e garante todos os subtipos em todas as partições.
     """
     per_patient = defaultdict(Counter)
     for r in records:
@@ -138,6 +174,9 @@ def split_by_patient(records, fractions: dict, seed: int, stratify_key="label_bi
         n = len(patients)
         n_test = max(1, round(n * fractions["test"]))
         n_val = max(1, round(n * fractions["val"]))
+        # Estrato pequeno: ao menos 1 paciente no treino (teste antes da validação).
+        n_test = min(n_test, max(n - 1, 0))
+        n_val = min(n_val, max(n - 1 - n_test, 0))
         for i, p in enumerate(patients):
             assignment[p] = "test" if i < n_test else "val" if i < n_test + n_val else "train"
 
@@ -181,11 +220,13 @@ def main():
         cfg["paths"]["manifest"] = args.output
     set_seed(cfg["seed"])
 
-    project_root = Path.cwd().resolve()
-    root = Path(cfg["data"]["root"]).resolve()
-    manifest_path = Path(cfg["paths"]["manifest"])
+    project_root = Path.cwd()
+    root = Path(os.path.abspath(cfg["data"]["root"]))
+    manifest_file = Path(cfg["paths"]["manifest"])
     out_dir = Path(cfg["paths"]["outputs"]) / "prepare"
     label_key = "label_binary" if cfg["data"]["task"] == "binary" else "label_subtype"
+    stratify_key = ("label_subtype" if cfg["split"].get("stratify", "subtype") == "subtype"
+                    else "label_binary")
 
     run = RunLog("prepare", cfg)
     with run.step("scan_and_validate"):
@@ -193,13 +234,14 @@ def main():
     with run.step("duplicates_and_conflicts"):
         dups = find_duplicates_and_conflicts(records, problems)
         records = drop_duplicates(records, dups)
+        check_unique_ids(records)
     with run.step("split"):
-        records = split_by_patient(records, cfg["split"], cfg["seed"])
+        records = split_by_patient(records, cfg["split"], cfg["seed"], stratify_key)
         for r in records:
             r["label"] = r[label_key]
 
-    manifest_path.parent.mkdir(parents=True, exist_ok=True)
-    with open(manifest_path, "w", encoding="utf-8") as f:
+    manifest_file.parent.mkdir(parents=True, exist_ok=True)
+    with open(manifest_file, "w", encoding="utf-8") as f:
         for r in sorted(records, key=lambda r: r["id"]):
             f.write(json.dumps(r, ensure_ascii=False) + "\n")
 
@@ -217,12 +259,13 @@ def main():
         "n_images": len(records),
         "n_patients": len({r["patient_id"] for r in records}),
         "n_problems": {k: len(v) for k, v in problems.items()},
-        "manifest": str(manifest_path),
-        "manifest_sha256": sha256(manifest_path),
+        "stratify_key": stratify_key,
+        "manifest": str(manifest_file),
+        "manifest_sha256": sha256(manifest_file),
     })
     run.save(out_dir)
 
-    print(f"Manifesto: {manifest_path} ({len(records)} imagens, "
+    print(f"Manifesto: {manifest_file} ({len(records)} imagens, "
           f"{run.extra['n_patients']} pacientes)")
     print(f"{'split':<6} {'classe':<20} {'pacientes':>9} {'imagens':>8}")
     for row in summary:

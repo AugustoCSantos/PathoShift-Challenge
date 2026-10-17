@@ -1,4 +1,4 @@
-#Análise exploratória do conjunto descrito no manifesto.
+"""Análise exploratória do conjunto descrito no manifesto."""
 
 from __future__ import annotations
 
@@ -17,6 +17,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from preprocess import tissue_mask  # noqa: E402
 from utils import RunLog, load_config, set_seed  # noqa: E402
 
 # Paleta categórica fixa: classe -> cor (mesma em todas as figuras)
@@ -49,21 +50,28 @@ def image_stats(rgb: np.ndarray, bg_sat_max: int, bg_val_min: int) -> dict:
     lab = cv2.cvtColor(rgb, cv2.COLOR_RGB2LAB)
     gray = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY)
 
-    # Fundo = pixel claro e pouco saturado (vidro sem tecido).
-    background = (hsv[..., 1] <= bg_sat_max) & (hsv[..., 2] >= bg_val_min)
-    tissue = ~background
+    # Fundo = pixel claro e pouco saturado (vidro sem tecido). Mesma máscara do
+    # pipeline (limiar HSV + abertura), sem fallback para medir o fundo real.
+    tissue = tissue_mask(rgb, bg_sat_max, bg_val_min, fallback=False)
+    bg_fraction = float(1.0 - tissue.mean())
     if tissue.sum() < 100:  # imagem quase toda fundo: usa tudo
-        tissue = np.ones_like(background)
+        tissue = np.ones_like(tissue)
 
-    # Foco: variância do Laplaciano (alta = bordas nítidas; baixa = desfoque).
-    focus = float(cv2.Laplacian(gray, cv2.CV_64F).var())
+    # Foco: variância do Laplaciano (alta = bordas nítidas; baixa = desfoque),
+    # só no tecido: o vidro é plano (Laplaciano ~0) e faria uma imagem nítida
+    # com muito fundo parecer desfocada. A erosão tira a borda tecido-vidro,
+    # onde o Laplaciano responde à transição e não à nitidez.
+    inner = cv2.erode(tissue.astype(np.uint8), np.ones((3, 3), np.uint8)).astype(bool)
+    if inner.sum() < 100:
+        inner = tissue
+    focus = float(cv2.Laplacian(gray, cv2.CV_64F)[inner].var())
 
     # OpenCV usa L em [0,255]; convertemos para a escala usual (L 0–100, a/b com sinal).
     L = lab[..., 0][tissue].astype(np.float32) * 100 / 255
     a = lab[..., 1][tissue].astype(np.float32) - 128
     b = lab[..., 2][tissue].astype(np.float32) - 128
     return {
-        "bg_fraction": float(background.mean()),
+        "bg_fraction": bg_fraction,
         "focus_lapvar": focus,
         "L_mean": float(L.mean()), "a_mean": float(a.mean()), "b_mean": float(b.mean()),
         "L_std": float(L.std()),
@@ -286,7 +294,8 @@ def main():
             max(Counter(r["label"] for r in records).values())
             / min(Counter(r["label"] for r in records).values()), 2),
         "stats_on": f"train ({len(stats)} imagens)",
-        "background_rule": f"S <= {bg_sat_max} e V >= {bg_val_min} (HSV, 0-255)",
+        "background_rule": f"S <= {bg_sat_max} e V >= {bg_val_min} (HSV, 0-255) + abertura 3x3",
+        "focus_rule": "variância do Laplaciano nos pixels de tecido (máscara erodida 3x3)",
         "focus_threshold": focus_thr,
         "n_below_focus_threshold": sum(s["focus_lapvar"] < focus_thr for s in stats),
         "n_background_over_50pct": sum(s["bg_fraction"] > 0.5 for s in stats),
