@@ -1,0 +1,7 @@
+split,class,patients,images
+train,benign,14,1325
+train,malignant,39,3640
+val,benign,5,617
+val,malignant,9,981
+test,benign,5,538
+test,malignant,9,808

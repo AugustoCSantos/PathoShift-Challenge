@@ -1,0 +1,17 @@
+variant,background_mask,normalization,model,C,f1_macro,balanced_accuracy,accuracy
+sem_preproc,False,none,logreg,0.01,0.7724,0.7615,0.7972
+sem_preproc,False,none,logreg,0.1,0.787,0.7764,0.8085
+sem_preproc,False,none,logreg,1,0.7857,0.7772,0.8048
+sem_preproc,False,none,logreg,10,0.7834,0.7759,0.8016
+mascara,True,none,logreg,0.01,0.7281,0.7218,0.7522
+mascara,True,none,logreg,0.1,0.7409,0.7347,0.7628
+mascara,True,none,logreg,1,0.7541,0.7484,0.7735
+mascara,True,none,logreg,10,0.7477,0.7424,0.7672
+mascara_reinhard,True,reinhard,logreg,0.01,0.5694,0.5688,0.6001
+mascara_reinhard,True,reinhard,logreg,0.1,0.5952,0.5941,0.6245
+mascara_reinhard,True,reinhard,logreg,1,0.6132,0.6115,0.6427
+mascara_reinhard,True,reinhard,logreg,10,0.6085,0.6069,0.6395
+mascara_macenko,True,macenko,logreg,0.01,0.6084,0.6124,0.6202
+mascara_macenko,True,macenko,logreg,0.1,0.6216,0.6266,0.632
+mascara_macenko,True,macenko,logreg,1,0.6174,0.6232,0.627
+mascara_macenko,True,macenko,logreg,10,0.6179,0.6237,0.6277

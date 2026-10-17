@@ -1,0 +1,5 @@
+variant,background_mask,normalization,model,C,f1_macro,balanced_accuracy,accuracy
+sem_preproc,False,none,logreg,0.1,0.787,0.7764,0.8085
+mascara,True,none,logreg,1,0.7541,0.7484,0.7735
+mascara_reinhard,True,reinhard,logreg,1,0.6132,0.6115,0.6427
+mascara_macenko,True,macenko,logreg,0.1,0.6216,0.6266,0.632
