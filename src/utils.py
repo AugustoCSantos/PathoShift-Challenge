@@ -65,8 +65,11 @@ def git_commit() -> str | None:
         sha = subprocess.check_output(
             ["git", "rev-parse", "HEAD"], stderr=subprocess.DEVNULL, text=True
         ).strip()
+        # Só código/config contam: manifests/ e outputs/ são escritos pelo
+        # próprio pipeline e marcariam toda execução como -dirty.
         dirty = subprocess.check_output(
-            ["git", "status", "--porcelain"], stderr=subprocess.DEVNULL, text=True
+            ["git", "status", "--porcelain", "--untracked-files=no", "--",
+             ".", ":!outputs", ":!manifests"], stderr=subprocess.DEVNULL, text=True
         ).strip()
         return sha + ("-dirty" if dirty else "")
     except (subprocess.CalledProcessError, FileNotFoundError):
