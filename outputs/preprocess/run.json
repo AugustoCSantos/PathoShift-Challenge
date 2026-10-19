@@ -1,14 +1,15 @@
 {
   "stage": "preprocess",
-  "started_utc": "2026-10-18T21:58:57+00:00",
-  "total_seconds": 11.473,
+  "started_utc": "2026-10-19T01:47:07+00:00",
+  "total_seconds": 16.485,
   "step_seconds": {
-    "fit_reinhard": 3.767,
-    "fit_macenko": 2.901,
-    "macenko_fallback_check": 2.721,
-    "figure": 2.084
+    "fit_reinhard": 3.989,
+    "fit_macenko": 3.178,
+    "fit_stretch": 3.52,
+    "macenko_fallback_check": 2.902,
+    "figure": 2.894
   },
-  "peak_memory_mb": 539.5,
+  "peak_memory_mb": 542.8,
   "seed": 42,
   "config": {
     "seed": 42,
@@ -43,6 +44,7 @@
       "normalization": "macenko"
     },
     "features": {
+      "set": "classic",
       "lab_bins": 16,
       "lbp": [
         [
@@ -63,6 +65,8 @@
     "model": {
       "type": "logreg",
       "C_grid": [
+        0.0001,
+        0.001,
         0.01,
         0.1,
         1,
@@ -96,6 +100,39 @@
           "name": "mascara_macenko",
           "background_mask": true,
           "normalization": "macenko"
+        },
+        {
+          "name": "equalizacao_v",
+          "background_mask": false,
+          "normalization": "equalize"
+        },
+        {
+          "name": "alongamento",
+          "background_mask": false,
+          "normalization": "stretch"
+        },
+        {
+          "name": "cinza",
+          "background_mask": false,
+          "normalization": "gray"
+        },
+        {
+          "name": "aulas",
+          "background_mask": false,
+          "normalization": "none",
+          "features": "course"
+        },
+        {
+          "name": "aulas_equalizacao_v",
+          "background_mask": false,
+          "normalization": "equalize",
+          "features": "course"
+        },
+        {
+          "name": "aulas_alongamento",
+          "background_mask": false,
+          "normalization": "stretch",
+          "features": "course"
         }
       ]
     },
@@ -106,7 +143,7 @@
       "cache": "cache"
     }
   },
-  "git_commit": "63a564b7b2a7ee618e30963a896907d9e24a280e-dirty",
+  "git_commit": "fe26d0344d74c1e06f15e140901fd4d62918d0cd-dirty",
   "python": "3.12.3",
   "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.39",
   "cpu_count": 12,

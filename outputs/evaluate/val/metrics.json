@@ -2,7 +2,7 @@
   "split": "val",
   "model": "logreg",
   "C": 0.01,
-  "variant": "sem_preproc",
+  "variant": "equalizacao_v",
   "classes": [
     "benign",
     "malignant"
@@ -11,157 +11,157 @@
     "n": 937,
     "per_class": {
       "benign": {
-        "precision": 0.7267,
-        "recall": 0.6443,
-        "f1-score": 0.6831,
+        "precision": 0.736,
+        "recall": 0.6753,
+        "f1-score": 0.7043,
         "support": 194.0
       },
       "malignant": {
-        "precision": 0.9098,
+        "precision": 0.917,
         "recall": 0.9367,
-        "f1-score": 0.9231,
+        "f1-score": 0.9268,
         "support": 743.0
       }
     },
-    "f1_macro": 0.8031,
-    "balanced_accuracy": 0.7905,
-    "accuracy": 0.8762,
+    "f1_macro": 0.8155,
+    "balanced_accuracy": 0.806,
+    "accuracy": 0.8826,
     "confusion_matrix": [
       [
-        125,
-        69
+        131,
+        63
       ],
       [
         47,
         696
       ]
     ],
-    "roc_auc": 0.7984
+    "roc_auc": 0.8118
   },
   "by_magnification": {
     "40": {
       "n": 231,
       "per_class": {
         "benign": {
-          "precision": 0.6889,
+          "precision": 0.5849,
           "recall": 0.6327,
-          "f1-score": 0.6596,
+          "f1-score": 0.6078,
           "support": 49.0
         },
         "malignant": {
-          "precision": 0.9032,
-          "recall": 0.9231,
-          "f1-score": 0.913,
+          "precision": 0.8989,
+          "recall": 0.8791,
+          "f1-score": 0.8889,
           "support": 182.0
         }
       },
-      "f1_macro": 0.7863,
-      "balanced_accuracy": 0.7779,
-      "accuracy": 0.8615,
+      "f1_macro": 0.7484,
+      "balanced_accuracy": 0.7559,
+      "accuracy": 0.8268,
       "confusion_matrix": [
         [
           31,
           18
         ],
         [
-          14,
-          168
+          22,
+          160
         ]
       ],
-      "roc_auc": 0.6521
+      "roc_auc": 0.656
     },
     "100": {
       "n": 239,
       "per_class": {
         "benign": {
-          "precision": 0.6458,
+          "precision": 0.6739,
           "recall": 0.6739,
-          "f1-score": 0.6596,
+          "f1-score": 0.6739,
           "support": 46.0
         },
         "malignant": {
-          "precision": 0.9215,
-          "recall": 0.9119,
-          "f1-score": 0.9167,
+          "precision": 0.9223,
+          "recall": 0.9223,
+          "f1-score": 0.9223,
           "support": 193.0
         }
       },
-      "f1_macro": 0.7881,
-      "balanced_accuracy": 0.7929,
-      "accuracy": 0.8661,
+      "f1_macro": 0.7981,
+      "balanced_accuracy": 0.7981,
+      "accuracy": 0.8745,
       "confusion_matrix": [
         [
           31,
           15
         ],
         [
-          17,
-          176
+          15,
+          178
         ]
       ],
-      "roc_auc": 0.8114
+      "roc_auc": 0.8334
     },
     "200": {
       "n": 266,
       "per_class": {
         "benign": {
-          "precision": 0.8889,
-          "recall": 0.6275,
-          "f1-score": 0.7356,
+          "precision": 0.8684,
+          "recall": 0.6471,
+          "f1-score": 0.7416,
           "support": 51.0
         },
         "malignant": {
-          "precision": 0.9174,
-          "recall": 0.9814,
-          "f1-score": 0.9483,
+          "precision": 0.9211,
+          "recall": 0.9767,
+          "f1-score": 0.9481,
           "support": 215.0
         }
       },
-      "f1_macro": 0.842,
-      "balanced_accuracy": 0.8044,
+      "f1_macro": 0.8448,
+      "balanced_accuracy": 0.8119,
       "accuracy": 0.9135,
       "confusion_matrix": [
         [
-          32,
-          19
+          33,
+          18
         ],
         [
-          4,
-          211
+          5,
+          210
         ]
       ],
-      "roc_auc": 0.8376
+      "roc_auc": 0.7972
     },
     "400": {
       "n": 201,
       "per_class": {
         "benign": {
-          "precision": 0.7209,
-          "recall": 0.6458,
-          "f1-score": 0.6813,
+          "precision": 0.878,
+          "recall": 0.75,
+          "f1-score": 0.809,
           "support": 48.0
         },
         "malignant": {
-          "precision": 0.8924,
-          "recall": 0.9216,
-          "f1-score": 0.9068,
+          "precision": 0.925,
+          "recall": 0.9673,
+          "f1-score": 0.9457,
           "support": 153.0
         }
       },
-      "f1_macro": 0.794,
-      "balanced_accuracy": 0.7837,
-      "accuracy": 0.8557,
+      "f1_macro": 0.8773,
+      "balanced_accuracy": 0.8587,
+      "accuracy": 0.9154,
       "confusion_matrix": [
         [
-          31,
-          17
+          36,
+          12
         ],
         [
-          12,
-          141
+          5,
+          148
         ]
       ],
-      "roc_auc": 0.9058
+      "roc_auc": 0.9623
     }
   },
   "patient_level": {
@@ -193,7 +193,7 @@
         8
       ]
     ],
-    "roc_auc": 0.7778,
+    "roc_auc": 0.8148,
     "aggregation": "média das probabilidades das imagens do paciente"
   }
 }

@@ -1,26 +1,44 @@
 {
   "stage": "train",
-  "started_utc": "2026-10-18T21:59:14+00:00",
-  "total_seconds": 266.413,
+  "started_utc": "2026-10-19T01:47:27+00:00",
+  "total_seconds": 525.382,
   "step_seconds": {
     "sem_preproc_fit_normalizer": 0.0,
-    "sem_preproc_features": 38.732,
-    "sem_preproc_fit_grid": 13.19,
+    "sem_preproc_features": 39.953,
+    "sem_preproc_fit_grid": 14.076,
     "mascara_fit_normalizer": 0.0,
-    "mascara_features": 33.623,
-    "mascara_fit_grid": 12.417,
+    "mascara_features": 33.761,
+    "mascara_fit_grid": 11.641,
     "mascara_otsu_fit_normalizer": 0.0,
-    "mascara_otsu_features": 31.92,
-    "mascara_otsu_fit_grid": 11.527,
-    "mascara_reinhard_fit_normalizer": 4.013,
-    "mascara_reinhard_features": 43.36,
-    "mascara_reinhard_fit_grid": 10.087,
-    "mascara_macenko_fit_normalizer": 2.993,
-    "mascara_macenko_features": 50.946,
-    "mascara_macenko_fit_grid": 12.985,
-    "refit_best": 0.616
+    "mascara_otsu_features": 34.737,
+    "mascara_otsu_fit_grid": 13.033,
+    "mascara_reinhard_fit_normalizer": 4.108,
+    "mascara_reinhard_features": 45.699,
+    "mascara_reinhard_fit_grid": 11.845,
+    "mascara_macenko_fit_normalizer": 3.199,
+    "mascara_macenko_features": 54.314,
+    "mascara_macenko_fit_grid": 10.81,
+    "equalizacao_v_fit_normalizer": 2.07,
+    "equalizacao_v_features": 35.454,
+    "equalizacao_v_fit_grid": 12.789,
+    "alongamento_fit_normalizer": 3.42,
+    "alongamento_features": 40.022,
+    "alongamento_fit_grid": 14.798,
+    "cinza_fit_normalizer": 2.038,
+    "cinza_features": 35.447,
+    "cinza_fit_grid": 17.935,
+    "aulas_fit_normalizer": 0.0,
+    "aulas_features": 24.049,
+    "aulas_fit_grid": 0.262,
+    "aulas_equalizacao_v_fit_normalizer": 2.249,
+    "aulas_equalizacao_v_features": 23.627,
+    "aulas_equalizacao_v_fit_grid": 0.228,
+    "aulas_alongamento_fit_normalizer": 3.497,
+    "aulas_alongamento_features": 29.427,
+    "aulas_alongamento_fit_grid": 0.204,
+    "refit_best": 0.676
   },
-  "peak_memory_mb": 624.3,
+  "peak_memory_mb": 620.6,
   "seed": 42,
   "config": {
     "seed": 42,
@@ -55,6 +73,7 @@
       "normalization": "macenko"
     },
     "features": {
+      "set": "classic",
       "lab_bins": 16,
       "lbp": [
         [
@@ -75,6 +94,8 @@
     "model": {
       "type": "logreg",
       "C_grid": [
+        0.0001,
+        0.001,
         0.01,
         0.1,
         1,
@@ -108,6 +129,39 @@
           "name": "mascara_macenko",
           "background_mask": true,
           "normalization": "macenko"
+        },
+        {
+          "name": "equalizacao_v",
+          "background_mask": false,
+          "normalization": "equalize"
+        },
+        {
+          "name": "alongamento",
+          "background_mask": false,
+          "normalization": "stretch"
+        },
+        {
+          "name": "cinza",
+          "background_mask": false,
+          "normalization": "gray"
+        },
+        {
+          "name": "aulas",
+          "background_mask": false,
+          "normalization": "none",
+          "features": "course"
+        },
+        {
+          "name": "aulas_equalizacao_v",
+          "background_mask": false,
+          "normalization": "equalize",
+          "features": "course"
+        },
+        {
+          "name": "aulas_alongamento",
+          "background_mask": false,
+          "normalization": "stretch",
+          "features": "course"
         }
       ]
     },
@@ -118,7 +172,7 @@
       "cache": "cache"
     }
   },
-  "git_commit": "63a564b7b2a7ee618e30963a896907d9e24a280e-dirty",
+  "git_commit": "fe26d0344d74c1e06f15e140901fd4d62918d0cd-dirty",
   "python": "3.12.3",
   "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.39",
   "cpu_count": 12,
@@ -139,14 +193,15 @@
   "n_train": 5257,
   "n_val": 937,
   "selected": {
-    "variant": "sem_preproc",
+    "variant": "equalizacao_v",
     "background_mask": false,
     "mask_method": "fixed",
-    "normalization": "none",
+    "normalization": "equalize",
+    "features": "classic",
     "model": "logreg",
     "C": 0.01,
-    "f1_macro": 0.8031,
-    "balanced_accuracy": 0.7905,
-    "accuracy": 0.8762
+    "f1_macro": 0.8155,
+    "balanced_accuracy": 0.806,
+    "accuracy": 0.8826
   }
 }
