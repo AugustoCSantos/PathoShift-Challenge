@@ -1,13 +1,13 @@
 {
   "stage": "prepare",
-  "started_utc": "2026-10-17T02:46:24+00:00",
-  "total_seconds": 62.255,
+  "started_utc": "2026-10-18T21:56:33+00:00",
+  "total_seconds": 71.046,
   "step_seconds": {
-    "scan_and_validate": 62.183,
-    "duplicates_and_conflicts": 0.006,
-    "split": 0.006
+    "scan_and_validate": 70.969,
+    "duplicates_and_conflicts": 0.008,
+    "split": 0.007
   },
-  "peak_memory_mb": 396.9,
+  "peak_memory_mb": 397.2,
   "seed": 42,
   "config": {
     "seed": 42,
@@ -27,7 +27,8 @@
       "train": 0.7,
       "val": 0.15,
       "test": 0.15,
-      "stratify": "subtype"
+      "stratify": "subtype",
+      "group": "base"
     },
     "eda": {
       "bg_sat_max": 20,
@@ -80,6 +81,12 @@
           "normalization": "none"
         },
         {
+          "name": "mascara_otsu",
+          "background_mask": true,
+          "mask_method": "otsu",
+          "normalization": "none"
+        },
+        {
           "name": "mascara_reinhard",
           "background_mask": true,
           "normalization": "reinhard"
@@ -98,7 +105,7 @@
       "cache": "cache"
     }
   },
-  "git_commit": "e82c3c252bfa2e87e401a25a39767fea12fdf55c",
+  "git_commit": "63a564b7b2a7ee618e30963a896907d9e24a280e-dirty",
   "python": "3.12.3",
   "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.39",
   "cpu_count": 12,
@@ -123,6 +130,8 @@
     "paciente_com_mais_de_um_rotulo": 1
   },
   "stratify_key": "label_subtype",
+  "group_key": "patient_group",
+  "n_groups": 70,
   "manifest": "manifests/manifest.jsonl",
-  "manifest_sha256": "bc6178b1be13ed752a91583f4dc21d4df29b0926dca43de48f341cad53c3cbe9"
+  "manifest_sha256": "fe9ec599fb6821c83d8683c29bc1768722908f79f020ab7631f0852c4c139acf"
 }

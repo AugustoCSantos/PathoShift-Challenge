@@ -1,23 +1,26 @@
 {
   "stage": "train",
-  "started_utc": "2026-10-17T02:48:50+00:00",
-  "total_seconds": 191.983,
+  "started_utc": "2026-10-18T21:59:14+00:00",
+  "total_seconds": 266.413,
   "step_seconds": {
     "sem_preproc_fit_normalizer": 0.0,
-    "sem_preproc_features": 39.558,
-    "sem_preproc_fit_grid": 0.236,
-    "mascara_fit_normalizer": 0.001,
-    "mascara_features": 36.806,
-    "mascara_fit_grid": 0.202,
-    "mascara_reinhard_fit_normalizer": 3.949,
-    "mascara_reinhard_features": 49.197,
-    "mascara_reinhard_fit_grid": 0.243,
-    "mascara_macenko_fit_normalizer": 2.777,
-    "mascara_macenko_features": 58.728,
-    "mascara_macenko_fit_grid": 0.245,
-    "refit_best": 0.035
+    "sem_preproc_features": 38.732,
+    "sem_preproc_fit_grid": 13.19,
+    "mascara_fit_normalizer": 0.0,
+    "mascara_features": 33.623,
+    "mascara_fit_grid": 12.417,
+    "mascara_otsu_fit_normalizer": 0.0,
+    "mascara_otsu_features": 31.92,
+    "mascara_otsu_fit_grid": 11.527,
+    "mascara_reinhard_fit_normalizer": 4.013,
+    "mascara_reinhard_features": 43.36,
+    "mascara_reinhard_fit_grid": 10.087,
+    "mascara_macenko_fit_normalizer": 2.993,
+    "mascara_macenko_features": 50.946,
+    "mascara_macenko_fit_grid": 12.985,
+    "refit_best": 0.616
   },
-  "peak_memory_mb": 618.3,
+  "peak_memory_mb": 624.3,
   "seed": 42,
   "config": {
     "seed": 42,
@@ -37,7 +40,8 @@
       "train": 0.7,
       "val": 0.15,
       "test": 0.15,
-      "stratify": "subtype"
+      "stratify": "subtype",
+      "group": "base"
     },
     "eda": {
       "bg_sat_max": 20,
@@ -90,6 +94,12 @@
           "normalization": "none"
         },
         {
+          "name": "mascara_otsu",
+          "background_mask": true,
+          "mask_method": "otsu",
+          "normalization": "none"
+        },
+        {
           "name": "mascara_reinhard",
           "background_mask": true,
           "normalization": "reinhard"
@@ -108,7 +118,7 @@
       "cache": "cache"
     }
   },
-  "git_commit": "e82c3c252bfa2e87e401a25a39767fea12fdf55c",
+  "git_commit": "63a564b7b2a7ee618e30963a896907d9e24a280e-dirty",
   "python": "3.12.3",
   "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.39",
   "cpu_count": 12,
@@ -126,16 +136,17 @@
     "joblib": "1.6.0",
     "scipy": "1.18.1"
   },
-  "n_train": 4965,
-  "n_val": 1598,
+  "n_train": 5257,
+  "n_val": 937,
   "selected": {
     "variant": "sem_preproc",
     "background_mask": false,
+    "mask_method": "fixed",
     "normalization": "none",
     "model": "logreg",
-    "C": 0.1,
-    "f1_macro": 0.787,
-    "balanced_accuracy": 0.7764,
-    "accuracy": 0.8085
+    "C": 0.01,
+    "f1_macro": 0.8031,
+    "balanced_accuracy": 0.7905,
+    "accuracy": 0.8762
   }
 }

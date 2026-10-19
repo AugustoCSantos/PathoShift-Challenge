@@ -14,110 +14,110 @@
     "malignant": 57
   },
   "imbalance_ratio_images": 2.19,
-  "stats_on": "train (4965 imagens)",
+  "stats_on": "train (5257 imagens)",
   "background_rule": "S <= 20 e V >= 220 (HSV, 0-255) + abertura 3x3",
   "focus_rule": "variância do Laplaciano nos pixels de tecido (máscara erodida 3x3)",
   "focus_threshold": 50.0,
-  "n_below_focus_threshold": 183,
-  "n_background_over_50pct": 167,
+  "n_below_focus_threshold": 195,
+  "n_background_over_50pct": 142,
   "by_class": {
     "benign": {
       "L_mean": {
-        "mean": 71.276,
-        "std": 5.45,
-        "p05": 61.046,
-        "median": 72.062,
-        "p95": 79.087
+        "mean": 70.654,
+        "std": 5.417,
+        "p05": 60.228,
+        "median": 71.664,
+        "p95": 78.394
       },
       "a_mean": {
-        "mean": 11.156,
-        "std": 10.464,
-        "p05": 0.711,
-        "median": 8.65,
-        "p95": 35.087
+        "mean": 12.603,
+        "std": 12.029,
+        "p05": 0.169,
+        "median": 8.855,
+        "p95": 39.072
       },
       "b_mean": {
-        "mean": -7.179,
-        "std": 5.062,
-        "p05": -16.463,
-        "median": -6.765,
-        "p95": -0.441
+        "mean": -7.683,
+        "std": 5.845,
+        "p05": -19.718,
+        "median": -6.585,
+        "p95": -0.512
       },
       "S_mean": {
-        "mean": 39.294,
-        "std": 23.896,
-        "p05": 16.07,
-        "median": 32.859,
-        "p95": 94.411
+        "mean": 42.667,
+        "std": 28.211,
+        "p05": 15.26,
+        "median": 32.844,
+        "p95": 106.354
       },
       "focus_lapvar": {
-        "mean": 495.554,
-        "std": 812.072,
-        "p05": 56.596,
-        "median": 214.383,
-        "p95": 2290.427
+        "mean": 328.494,
+        "std": 582.702,
+        "p05": 56.152,
+        "median": 172.526,
+        "p95": 951.567
       },
       "bg_fraction": {
-        "mean": 0.15,
-        "std": 0.174,
+        "mean": 0.105,
+        "std": 0.148,
         "p05": 0.0,
-        "median": 0.088,
-        "p95": 0.533
+        "median": 0.041,
+        "p95": 0.43
       }
     },
     "malignant": {
       "L_mean": {
-        "mean": 67.057,
-        "std": 6.688,
-        "p05": 55.109,
-        "median": 67.685,
-        "p95": 76.828
+        "mean": 67.779,
+        "std": 6.89,
+        "p05": 55.596,
+        "median": 68.655,
+        "p95": 77.798
       },
       "a_mean": {
-        "mean": 28.845,
-        "std": 13.484,
-        "p05": 10.375,
-        "median": 27.26,
-        "p95": 52.771
+        "mean": 26.681,
+        "std": 12.151,
+        "p05": 10.358,
+        "median": 24.194,
+        "p95": 48.139
       },
       "b_mean": {
-        "mean": -16.049,
-        "std": 8.098,
-        "p05": -30.945,
-        "median": -14.19,
-        "p95": -5.245
+        "mean": -15.472,
+        "std": 7.602,
+        "p05": -30.082,
+        "median": -13.721,
+        "p95": -5.339
       },
       "S_mean": {
-        "mean": 76.85,
-        "std": 33.315,
-        "p05": 31.082,
-        "median": 73.042,
-        "p95": 139.113
+        "mean": 71.619,
+        "std": 30.645,
+        "p05": 30.957,
+        "median": 66.323,
+        "p95": 126.257
       },
       "focus_lapvar": {
-        "mean": 279.6,
-        "std": 302.78,
-        "p05": 52.584,
-        "median": 192.888,
-        "p95": 844.182
+        "mean": 282.592,
+        "std": 312.931,
+        "p05": 52.114,
+        "median": 188.26,
+        "p95": 852.993
       },
       "bg_fraction": {
-        "mean": 0.098,
+        "mean": 0.102,
         "std": 0.129,
         "p05": 0.0,
-        "median": 0.049,
-        "p95": 0.359
+        "median": 0.054,
+        "p95": 0.36
       }
     }
   },
   "color_std_between_patients_Lab": [
-    4.956,
-    13.68,
-    7.395
+    5.162,
+    13.166,
+    7.087
   ],
   "color_std_within_patient_Lab": [
-    4.155,
-    5.798,
-    3.75
+    3.994,
+    5.647,
+    3.606
   ]
 }

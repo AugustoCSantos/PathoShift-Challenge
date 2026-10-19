@@ -21,9 +21,13 @@ split:
   val: 0.15
   test: 0.15
   # Estratificação dos pacientes: "subtype" (padrão) ou "binary".
-  # Por subtipo, todos os 8 subtipos caem em treino, validação e teste e a
-  # classe binária continua equilibrada; o mesmo split serve às duas tarefas.
+  # Por subtipo, os subtipos se espalham pelas partições (com group: base, 7 dos
+  # 8 na validação e no teste) e a classe binária continua equilibrada.
   stratify: subtype
+  # Unidade do split: "base" (padrão) junta IDs com o mesmo número e sufixo de
+  # letra diferente (14-22549AB, -CD, -G), que podem ser lâminas do mesmo
+  # paciente; "patient" usa cada ID como um paciente (contagem do artigo).
+  group: base
 
 eda:
   # Pixel de fundo = pouco saturado E claro (HSV em 0-255, como no OpenCV)
@@ -59,6 +63,7 @@ experiment:
   variants:
     - { name: sem_preproc, background_mask: false, normalization: none }
     - { name: mascara, background_mask: true, normalization: none }
+    - { name: mascara_otsu, background_mask: true, mask_method: otsu, normalization: none }
     - { name: mascara_reinhard, background_mask: true, normalization: reinhard }
     - { name: mascara_macenko, background_mask: true, normalization: macenko }
 

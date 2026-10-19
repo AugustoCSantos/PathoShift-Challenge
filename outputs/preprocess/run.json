@@ -1,14 +1,14 @@
 {
   "stage": "preprocess",
-  "started_utc": "2026-10-17T02:48:35+00:00",
-  "total_seconds": 11.156,
+  "started_utc": "2026-10-18T21:58:57+00:00",
+  "total_seconds": 11.473,
   "step_seconds": {
-    "fit_reinhard": 3.87,
-    "fit_macenko": 2.71,
-    "macenko_fallback_check": 2.808,
-    "figure": 1.767
+    "fit_reinhard": 3.767,
+    "fit_macenko": 2.901,
+    "macenko_fallback_check": 2.721,
+    "figure": 2.084
   },
-  "peak_memory_mb": 632.2,
+  "peak_memory_mb": 539.5,
   "seed": 42,
   "config": {
     "seed": 42,
@@ -28,7 +28,8 @@
       "train": 0.7,
       "val": 0.15,
       "test": 0.15,
-      "stratify": "subtype"
+      "stratify": "subtype",
+      "group": "base"
     },
     "eda": {
       "bg_sat_max": 20,
@@ -81,6 +82,12 @@
           "normalization": "none"
         },
         {
+          "name": "mascara_otsu",
+          "background_mask": true,
+          "mask_method": "otsu",
+          "normalization": "none"
+        },
+        {
           "name": "mascara_reinhard",
           "background_mask": true,
           "normalization": "reinhard"
@@ -99,7 +106,7 @@
       "cache": "cache"
     }
   },
-  "git_commit": "e82c3c252bfa2e87e401a25a39767fea12fdf55c",
+  "git_commit": "63a564b7b2a7ee618e30963a896907d9e24a280e-dirty",
   "python": "3.12.3",
   "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.39",
   "cpu_count": 12,
@@ -119,6 +126,6 @@
   },
   "macenko_fallback": {
     "checked": 200,
-    "fallbacks": 71
+    "fallbacks": 68
   }
 }

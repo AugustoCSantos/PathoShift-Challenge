@@ -1,13 +1,13 @@
 {
   "stage": "eda",
-  "started_utc": "2026-10-17T02:47:30+00:00",
-  "total_seconds": 62.149,
+  "started_utc": "2026-10-18T21:57:50+00:00",
+  "total_seconds": 61.825,
   "step_seconds": {
-    "counts": 0.275,
-    "image_stats": 58.317,
-    "figures": 3.539
+    "counts": 0.291,
+    "image_stats": 58.275,
+    "figures": 3.241
   },
-  "peak_memory_mb": 512.2,
+  "peak_memory_mb": 513.7,
   "seed": 42,
   "config": {
     "seed": 42,
@@ -27,7 +27,8 @@
       "train": 0.7,
       "val": 0.15,
       "test": 0.15,
-      "stratify": "subtype"
+      "stratify": "subtype",
+      "group": "base"
     },
     "eda": {
       "bg_sat_max": 20,
@@ -80,6 +81,12 @@
           "normalization": "none"
         },
         {
+          "name": "mascara_otsu",
+          "background_mask": true,
+          "mask_method": "otsu",
+          "normalization": "none"
+        },
+        {
           "name": "mascara_reinhard",
           "background_mask": true,
           "normalization": "reinhard"
@@ -98,7 +105,7 @@
       "cache": "cache"
     }
   },
-  "git_commit": "e82c3c252bfa2e87e401a25a39767fea12fdf55c",
+  "git_commit": "63a564b7b2a7ee618e30963a896907d9e24a280e-dirty",
   "python": "3.12.3",
   "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.39",
   "cpu_count": 12,
@@ -116,5 +123,5 @@
     "joblib": "1.6.0",
     "scipy": "1.18.1"
   },
-  "n_images_stats": 4965
+  "n_images_stats": 5257
 }

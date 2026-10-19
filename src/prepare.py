@@ -103,6 +103,9 @@ def scan_breakhis(root: Path, project_root: Path, magnifications: list[int]):
             "id": path.stem,
             "path": manifest_path(path, project_root),
             "patient_id": f'{m["year"]}-{m["pid"]}',
+            # Mesmo número com sufixo de letra (14-22549AB, -CD, -G) pode ser
+            # outra lâmina do mesmo paciente: o grupo junta esses IDs no split.
+            "patient_group": f'{m["year"]}-{m["pid"].rstrip("ABCDEFGHIJKLMNOPQRSTUVWXYZ")}',
             "label_binary": "malignant" if m["cls"] == "M" else "benign",
             "label_subtype": SUBTYPES.get(m["sub"], m["sub"]),
             "magnification": mag,
@@ -152,18 +155,19 @@ def check_unique_ids(records):
                          f"ex.: {example}. Confira se há mais de uma versão do dataset em data.root.")
 
 
-def split_by_patient(records, fractions: dict, seed: int, stratify_key="label_binary"):
-    """Split estratificado em nível de PACIENTE.
+def split_by_patient(records, fractions: dict, seed: int, stratify_key="label_binary",
+                     group_key="patient_id"):
+    """Split estratificado em nível de PACIENTE (ou de grupo de pacientes).
 
-    Cada paciente recebe a classe majoritária (de stratify_key) das suas imagens;
-    dentro de cada classe os pacientes são embaralhados e divididos nas
-    proporções pedidas. Assim nenhum paciente aparece em mais de uma partição.
+    Cada grupo (group_key) recebe a classe majoritária (de stratify_key) das
+    suas imagens; dentro de cada classe os grupos são embaralhados e divididos
+    nas proporções pedidas. Assim nenhum grupo aparece em mais de uma partição.
     Estratificar por subtipo também equilibra a classe binária (cada subtipo é
-    só benigno ou só maligno) e garante todos os subtipos em todas as partições.
+    só benigno ou só maligno) e espalha os subtipos pelas partições.
     """
     per_patient = defaultdict(Counter)
     for r in records:
-        per_patient[r["patient_id"]][r[stratify_key]] += 1
+        per_patient[r[group_key]][r[stratify_key]] += 1
     patient_class = {p: c.most_common(1)[0][0] for p, c in per_patient.items()}
 
     rng = np.random.default_rng(seed)
@@ -181,14 +185,15 @@ def split_by_patient(records, fractions: dict, seed: int, stratify_key="label_bi
             assignment[p] = "test" if i < n_test else "val" if i < n_test + n_val else "train"
 
     for r in records:
-        r["split"] = assignment[r["patient_id"]]
+        r["split"] = assignment[r[group_key]]
 
-    # Checagem de vazamento: um paciente, uma partição.
-    splits_per_patient = defaultdict(set)
-    for r in records:
-        splits_per_patient[r["patient_id"]].add(r["split"])
-    leaked = [p for p, s in splits_per_patient.items() if len(s) > 1]
-    assert not leaked, f"Vazamento: pacientes em mais de um split: {leaked}"
+    # Checagem de vazamento: um paciente (e um grupo), uma partição.
+    for key in dict.fromkeys(("patient_id", group_key)):
+        splits_per_patient = defaultdict(set)
+        for r in records:
+            splits_per_patient[r[key]].add(r["split"])
+        leaked = [p for p, s in splits_per_patient.items() if len(s) > 1]
+        assert not leaked, f"Vazamento: {key} em mais de um split: {leaked}"
     return records
 
 
@@ -227,6 +232,7 @@ def main():
     label_key = "label_binary" if cfg["data"]["task"] == "binary" else "label_subtype"
     stratify_key = ("label_subtype" if cfg["split"].get("stratify", "subtype") == "subtype"
                     else "label_binary")
+    group_key = "patient_group" if cfg["split"].get("group", "base") == "base" else "patient_id"
 
     run = RunLog("prepare", cfg)
     with run.step("scan_and_validate"):
@@ -236,7 +242,7 @@ def main():
         records = drop_duplicates(records, dups)
         check_unique_ids(records)
     with run.step("split"):
-        records = split_by_patient(records, cfg["split"], cfg["seed"], stratify_key)
+        records = split_by_patient(records, cfg["split"], cfg["seed"], stratify_key, group_key)
         for r in records:
             r["label"] = r[label_key]
 
@@ -260,6 +266,8 @@ def main():
         "n_patients": len({r["patient_id"] for r in records}),
         "n_problems": {k: len(v) for k, v in problems.items()},
         "stratify_key": stratify_key,
+        "group_key": group_key,
+        "n_groups": len({r[group_key] for r in records}),
         "manifest": str(manifest_file),
         "manifest_sha256": sha256(manifest_file),
     })

@@ -39,14 +39,21 @@ def load_rgb(path: str, resize: float = 1.0) -> np.ndarray:
 # --------------------------------------------------------------------------- fundo
 
 def tissue_mask(rgb: np.ndarray, sat_max: int = 20, val_min: int = 220,
-                fallback: bool = True) -> np.ndarray:
+                fallback: bool = True, method: str = "fixed") -> np.ndarray:
     """True = tecido. Fundo = pixel claro (V alto) e pouco saturado (S baixo).
 
+    method="fixed": limiares sat_max e val_min do config.
+    method="otsu": limiares de Otsu (aula 06) calculados em S e em V de cada
+    imagem. O Otsu supõe histograma bimodal; no BreakHis quase não há vidro,
+    então ele tende a separar tecido claro de tecido escuro (ver relatório).
     Uma abertura morfológica remove pontos isolados classificados como tecido.
     Com fallback, imagem quase sem tecido (< 1%) usa a imagem inteira; o EDA
     desliga o fallback para medir a fração de fundo real.
     """
     hsv = cv2.cvtColor(rgb, cv2.COLOR_RGB2HSV)
+    if method == "otsu":
+        sat_max = cv2.threshold(hsv[..., 1], 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)[0]
+        val_min = cv2.threshold(hsv[..., 2], 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)[0]
     background = (hsv[..., 1] <= sat_max) & (hsv[..., 2] >= val_min)
     tissue = (~background).astype(np.uint8)
     tissue = cv2.morphologyEx(tissue, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
@@ -115,14 +122,15 @@ class MacenkoNormalizer:
 
     Macenko et al., 2009. Cada imagem tem sua matriz de corantes estimada; as
     concentrações são reescaladas para o percentil 99 da referência e a imagem é
-    reconstruída com a matriz de corantes da referência (ajustada no treino).
+    reconstruída com a matriz de corantes da referência (uma imagem do treino).
     """
     name = "macenko"
 
-    def __init__(self, stain_matrix=None, max_conc=None, alpha=1.0, beta=0.15):
+    def __init__(self, stain_matrix=None, max_conc=None, alpha=1.0, beta=0.15, reference_id=None):
         self.HE = None if stain_matrix is None else np.asarray(stain_matrix)
         self.max_conc = None if max_conc is None else np.asarray(max_conc)
         self.alpha, self.beta = alpha, beta
+        self.reference_id = reference_id
 
     def _stain_matrix(self, od):
         od = od[(od > self.beta).all(axis=1)]
@@ -181,7 +189,7 @@ class MacenkoNormalizer:
     def to_dict(self):
         return {"method": self.name, "stain_matrix_HE": self.HE.tolist(),
                 "max_conc_p99": self.max_conc.tolist(),
-                "alpha": self.alpha, "beta": self.beta}
+                "alpha": self.alpha, "beta": self.beta, "reference_id": self.reference_id}
 
 
 NORMALIZERS = {"reinhard": ReinhardNormalizer, "macenko": MacenkoNormalizer}
@@ -192,7 +200,8 @@ def normalizer_from_dict(d: dict | None):
         return None
     if d["method"] == "reinhard":
         return ReinhardNormalizer(d["mean_Lab"], d["std_Lab"])
-    return MacenkoNormalizer(d["stain_matrix_HE"], d["max_conc_p99"], d["alpha"], d["beta"])
+    return MacenkoNormalizer(d["stain_matrix_HE"], d["max_conc_p99"], d["alpha"], d["beta"],
+                             d.get("reference_id"))
 
 
 def fit_normalizer(method: str, train_records: list[dict], cfg: dict, rng):
@@ -205,7 +214,13 @@ def fit_normalizer(method: str, train_records: list[dict], cfg: dict, rng):
     masks = [tissue_mask(im, cfg["eda"]["bg_sat_max"], cfg["eda"]["bg_val_min"]) for im in images]
     norm = NORMALIZERS[method]()
     if method == "macenko":
-        norm.fit(images, masks, seed=cfg["seed"])
+        # Uma única imagem de referência, como no método original: a de cor do
+        # tecido mais próxima da mediana da amostra (a mais "típica"). Misturar
+        # pixels de pacientes com colorações diferentes distorce os vetores H e E.
+        lab_means = np.array([_rgb_to_lab(im)[m].mean(axis=0) for im, m in zip(images, masks)])
+        k = int(np.argmin(np.linalg.norm(lab_means - np.median(lab_means, axis=0), axis=1)))
+        norm.fit([images[k]], [masks[k]], seed=cfg["seed"])
+        norm.reference_id = train_records[sorted(idx)[k]]["id"]
     else:
         norm.fit(images, masks)
     return norm
@@ -219,7 +234,8 @@ def preprocess_image(path: str, variant: dict, normalizer, cfg: dict):
     Devolve (rgb, mask). Sem máscara de fundo, a máscara cobre a imagem toda.
     """
     rgb = load_rgb(path, cfg["preprocess"]["resize"])
-    mask = tissue_mask(rgb, cfg["eda"]["bg_sat_max"], cfg["eda"]["bg_val_min"])
+    mask = tissue_mask(rgb, cfg["eda"]["bg_sat_max"], cfg["eda"]["bg_val_min"],
+                       method=variant.get("mask_method", "fixed"))
     if normalizer is not None:
         rgb = normalizer.transform(rgb, mask)
     if not variant.get("background_mask", True):
@@ -235,16 +251,19 @@ def fig_examples(records, normalizers, cfg, out_path, rng, n=4):
     import matplotlib.pyplot as plt
 
     picks = [records[i] for i in rng.choice(len(records), min(n, len(records)), replace=False)]
-    cols = ["Original", "Máscara de tecido", "Reinhard", "Macenko"]
+    cols = ["Original", "Máscara (limiar fixo)", "Máscara (Otsu)", "Reinhard", "Macenko"]
     fig, axes = plt.subplots(len(picks), len(cols), figsize=(len(cols) * 2.6, len(picks) * 1.9),
                              constrained_layout=True)
     axes = np.atleast_2d(axes)
     for i, r in enumerate(picks):
         rgb = load_rgb(r["path"], cfg["preprocess"]["resize"])
         mask = tissue_mask(rgb, cfg["eda"]["bg_sat_max"], cfg["eda"]["bg_val_min"])
-        shown = rgb.copy()
-        shown[~mask] = (shown[~mask] * 0.25 + np.array([30, 30, 30]) * 0.75).astype(np.uint8)
-        panels = [rgb, shown, normalizers["reinhard"].transform(rgb, mask),
+        def darken(m):
+            shown = rgb.copy()
+            shown[~m] = (shown[~m] * 0.25 + np.array([30, 30, 30]) * 0.75).astype(np.uint8)
+            return shown
+        otsu = tissue_mask(rgb, method="otsu")
+        panels = [rgb, darken(mask), darken(otsu), normalizers["reinhard"].transform(rgb, mask),
                   normalizers["macenko"].transform(rgb, mask)]
         for j, img in enumerate(panels):
             axes[i, j].imshow(img)

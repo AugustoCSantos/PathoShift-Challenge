@@ -2,11 +2,12 @@
   "selected_on": "validation",
   "variant": "sem_preproc",
   "background_mask": false,
+  "mask_method": "fixed",
   "normalization": "none",
   "model": "logreg",
-  "C": 0.1,
-  "f1_macro": 0.787,
-  "balanced_accuracy": 0.7764,
-  "accuracy": 0.8085,
+  "C": 0.01,
+  "f1_macro": 0.8031,
+  "balanced_accuracy": 0.7905,
+  "accuracy": 0.8762,
   "n_features": 92
 }

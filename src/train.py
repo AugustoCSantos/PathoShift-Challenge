@@ -69,7 +69,7 @@ def compute_features(records, variant, norm_dict, cfg, tag: str) -> np.ndarray:
     preprocess.py) e a lista de imagens.
     """
     key_src = json.dumps({
-        "variant": {k: variant.get(k) for k in ("background_mask", "normalization")},
+        "variant": {k: variant.get(k) for k in ("background_mask", "mask_method", "normalization")},
         "normalizer": norm_dict, "features": cfg["features"],
         "resize": cfg["preprocess"]["resize"],
         "bg": [cfg["eda"]["bg_sat_max"], cfg["eda"]["bg_val_min"]],
@@ -135,6 +135,7 @@ def main():
                 # argmax(predict_proba) podem discordar).
                 m = val_metrics(y_va, pipe.predict_proba(X_va).argmax(axis=1))
                 rows.append({"variant": name, "background_mask": variant.get("background_mask"),
+                             "mask_method": variant.get("mask_method", "fixed"),
                              "normalization": method, "model": model_type, "C": C, **m})
                 print(f"  {name:<18} C={C:<6} F1 macro={m['f1_macro']:.4f} "
                       f"bal.acc={m['balanced_accuracy']:.4f}")
