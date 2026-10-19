@@ -49,6 +49,12 @@ def code_hash() -> str:
     return h.hexdigest()[:12]
 
 
+def variant_cfg(cfg: dict, variant: dict) -> dict:
+    """Config com o conjunto de atributos da variante (features.set)."""
+    fset = variant.get("features", cfg["features"].get("set", "classic"))
+    return {**cfg, "features": {**cfg["features"], "set": fset}}
+
+
 def preprocess_params(cfg: dict) -> dict:
     """Parâmetros de pré-processamento lidos do config (salvos com o modelo)."""
     return {"resize": cfg["preprocess"]["resize"],
@@ -120,14 +126,15 @@ def main():
     for variant in cfg["experiment"]["variants"]:
         name = variant["name"]
         method = variant.get("normalization", "none")
+        vcfg = variant_cfg(cfg, variant)
         with run.step(f"{name}_fit_normalizer"):
             # Mesma seed para todas as variantes -> mesma amostra de treino
             rng = np.random.default_rng(cfg["seed"])
             norm_dict = None if method == "none" else fit_normalizer(method, train, cfg, rng).to_dict()
             norms[name] = norm_dict
         with run.step(f"{name}_features"):
-            X_tr = compute_features(train, variant, norm_dict, cfg, "train")
-            X_va = compute_features(val, variant, norm_dict, cfg, "val")
+            X_tr = compute_features(train, variant, norm_dict, vcfg, "train")
+            X_va = compute_features(val, variant, norm_dict, vcfg, "val")
         with run.step(f"{name}_fit_grid"):
             for C in cfg["model"]["C_grid"]:
                 pipe = build_classifier(model_type, C, cfg["seed"]).fit(X_tr, y_tr)
@@ -136,22 +143,24 @@ def main():
                 m = val_metrics(y_va, pipe.predict_proba(X_va).argmax(axis=1))
                 rows.append({"variant": name, "background_mask": variant.get("background_mask"),
                              "mask_method": variant.get("mask_method", "fixed"),
-                             "normalization": method, "model": model_type, "C": C, **m})
-                print(f"  {name:<18} C={C:<6} F1 macro={m['f1_macro']:.4f} "
+                             "normalization": method, "features": vcfg["features"]["set"],
+                             "model": model_type, "C": C, **m})
+                print(f"  {name:<22} C={C:<7} F1 macro={m['f1_macro']:.4f} "
                       f"bal.acc={m['balanced_accuracy']:.4f}")
 
     # Escolha: maior F1 macro; empate -> maior acurácia balanceada; depois menor C
     best = max(rows, key=lambda r: (r["f1_macro"], r["balanced_accuracy"], -r["C"]))
     best_variant = next(v for v in cfg["experiment"]["variants"] if v["name"] == best["variant"])
 
+    best_cfg = variant_cfg(cfg, best_variant)
     with run.step("refit_best"):
-        X_tr = compute_features(train, best_variant, norms[best["variant"]], cfg, "train")
+        X_tr = compute_features(train, best_variant, norms[best["variant"]], best_cfg, "train")
         pipe = build_classifier(model_type, best["C"], cfg["seed"]).fit(X_tr, y_tr)
     joblib.dump({
         "pipeline": pipe, "classes": classes, "variant": best_variant,
-        "normalizer": norms[best["variant"]], "features": cfg["features"],
+        "normalizer": norms[best["variant"]], "features": best_cfg["features"],
         "preprocess": preprocess_params(cfg),
-        "feature_names": feature_names(cfg["features"]), "model_type": model_type, "C": best["C"],
+        "feature_names": feature_names(best_cfg["features"]), "model_type": model_type, "C": best["C"],
     }, out_dir / "model.joblib")
 
     fields = list(rows[0].keys())

@@ -1,4 +1,4 @@
-"""Pré-processamento: máscara de fundo e normalização de cor (Reinhard / Macenko).
+"""Pré-processamento: máscara de fundo e normalização de cor.
 
 Uso (gera a figura de antes/depois e os parâmetros dos normalizadores):
     python src/preprocess.py --config config.yaml
@@ -7,7 +7,7 @@ Os normalizadores são AJUSTADOS SÓ COM IMAGENS DE TREINO. A mesma
 transformação é depois aplicada a treino, validação e teste.
 
 Saídas em outputs/preprocess/:
-    normalizer_reinhard.json, normalizer_macenko.json   parâmetros ajustados
+    normalizer_<método>.json        parâmetros ajustados (reinhard, macenko, stretch)
     fig_preprocess_examples.png                         antes/depois
     run.json
 """
@@ -192,7 +192,81 @@ class MacenkoNormalizer:
                 "alpha": self.alpha, "beta": self.beta, "reference_id": self.reference_id}
 
 
-NORMALIZERS = {"reinhard": ReinhardNormalizer, "macenko": MacenkoNormalizer}
+# --------------------------------------------------------------------------- operações das aulas
+
+class EqualizeVNormalizer:
+    """Equalização de histograma do canal V (HSV), aula 02.
+
+    Padroniza brilho e contraste sem mexer no matiz nem na saturação. Não tem
+    parâmetros a ajustar.
+    """
+    name = "equalize"
+
+    def fit(self, images, masks):
+        return self
+
+    def transform(self, rgb, mask):
+        hsv = cv2.cvtColor(rgb, cv2.COLOR_RGB2HSV)
+        hsv[..., 2] = cv2.equalizeHist(hsv[..., 2])
+        return cv2.cvtColor(hsv, cv2.COLOR_HSV2RGB)
+
+    def to_dict(self):
+        return {"method": self.name}
+
+
+class StretchNormalizer:
+    """Alongamento de contraste por canal RGB (operação pontual, aula 02).
+
+    Leva os percentis 1 e 99 do tecido de cada canal aos valores médios do
+    treino: corrige o tom de cada canal com uma reta por canal.
+    """
+    name = "stretch"
+
+    def __init__(self, lo=None, hi=None):
+        self.lo = None if lo is None else np.asarray(lo, dtype=np.float32)
+        self.hi = None if hi is None else np.asarray(hi, dtype=np.float32)
+
+    @staticmethod
+    def _percentiles(rgb, mask):
+        px = rgb[mask].astype(np.float32)
+        return np.percentile(px, 1, axis=0), np.percentile(px, 99, axis=0)
+
+    def fit(self, images, masks):
+        lo, hi = zip(*(self._percentiles(rgb, m) for rgb, m in zip(images, masks)))
+        self.lo = np.mean(lo, axis=0).astype(np.float32)
+        self.hi = np.mean(hi, axis=0).astype(np.float32)
+        return self
+
+    def transform(self, rgb, mask):
+        lo, hi = self._percentiles(rgb, mask)
+        out = (rgb.astype(np.float32) - lo) / np.maximum(hi - lo, 1.0) * (self.hi - self.lo) + self.lo
+        return np.clip(out, 0, 255).astype(np.uint8)
+
+    def to_dict(self):
+        return {"method": self.name, "p1_RGB": self.lo.tolist(), "p99_RGB": self.hi.tolist()}
+
+
+class GrayNormalizer:
+    """Controle: troca a imagem pela versão em níveis de cinza (3 canais iguais).
+
+    Não é um pré-processamento para usar, e sim uma medida de quanto do
+    desempenho vem da cor.
+    """
+    name = "gray"
+
+    def fit(self, images, masks):
+        return self
+
+    def transform(self, rgb, mask):
+        return cv2.cvtColor(cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY), cv2.COLOR_GRAY2RGB)
+
+    def to_dict(self):
+        return {"method": self.name}
+
+
+NORMALIZERS = {"reinhard": ReinhardNormalizer, "macenko": MacenkoNormalizer,
+               "equalize": EqualizeVNormalizer, "stretch": StretchNormalizer,
+               "gray": GrayNormalizer}
 
 
 def normalizer_from_dict(d: dict | None):
@@ -200,8 +274,12 @@ def normalizer_from_dict(d: dict | None):
         return None
     if d["method"] == "reinhard":
         return ReinhardNormalizer(d["mean_Lab"], d["std_Lab"])
-    return MacenkoNormalizer(d["stain_matrix_HE"], d["max_conc_p99"], d["alpha"], d["beta"],
-                             d.get("reference_id"))
+    if d["method"] == "macenko":
+        return MacenkoNormalizer(d["stain_matrix_HE"], d["max_conc_p99"], d["alpha"], d["beta"],
+                                 d.get("reference_id"))
+    if d["method"] == "stretch":
+        return StretchNormalizer(d["p1_RGB"], d["p99_RGB"])
+    return NORMALIZERS[d["method"]]()
 
 
 def fit_normalizer(method: str, train_records: list[dict], cfg: dict, rng):
@@ -251,7 +329,8 @@ def fig_examples(records, normalizers, cfg, out_path, rng, n=4):
     import matplotlib.pyplot as plt
 
     picks = [records[i] for i in rng.choice(len(records), min(n, len(records)), replace=False)]
-    cols = ["Original", "Máscara (limiar fixo)", "Máscara (Otsu)", "Reinhard", "Macenko"]
+    cols = ["Original", "Máscara (limiar fixo)", "Máscara (Otsu)", "Equalização V",
+            "Alongamento", "Reinhard", "Macenko"]
     fig, axes = plt.subplots(len(picks), len(cols), figsize=(len(cols) * 2.6, len(picks) * 1.9),
                              constrained_layout=True)
     axes = np.atleast_2d(axes)
@@ -263,7 +342,9 @@ def fig_examples(records, normalizers, cfg, out_path, rng, n=4):
             shown[~m] = (shown[~m] * 0.25 + np.array([30, 30, 30]) * 0.75).astype(np.uint8)
             return shown
         otsu = tissue_mask(rgb, method="otsu")
-        panels = [rgb, darken(mask), darken(otsu), normalizers["reinhard"].transform(rgb, mask),
+        panels = [rgb, darken(mask), darken(otsu), EqualizeVNormalizer().transform(rgb, mask),
+                  normalizers["stretch"].transform(rgb, mask),
+                  normalizers["reinhard"].transform(rgb, mask),
                   normalizers["macenko"].transform(rgb, mask)]
         for j, img in enumerate(panels):
             axes[i, j].imshow(img)
@@ -295,7 +376,7 @@ def main():
 
     run = RunLog("preprocess", cfg)
     normalizers = {}
-    for method in ("reinhard", "macenko"):
+    for method in ("reinhard", "macenko", "stretch"):
         with run.step(f"fit_{method}"):
             # rng novo por método, como no train.py: os parâmetros salvos aqui
             # são idênticos aos que vão para o model.joblib.

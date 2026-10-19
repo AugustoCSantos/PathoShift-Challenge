@@ -49,6 +49,9 @@ preprocess:
   normalization: macenko # none | reinhard | macenko
 
 features:
+  # Conjunto padrão: "classic" (LAB + LBP + GLCM) ou "course" (atributos das aulas:
+  # HSV, LoG, Sobel, FFT, núcleos por Otsu + morfologia). Variantes podem sobrepor.
+  set: classic
   lab_bins: 16 # bins por canal no histograma LAB
   lbp: [[8, 1], [16, 2]] # pares (pontos P, raio R) do LBP uniforme
   glcm_levels: 32
@@ -56,7 +59,7 @@ features:
 
 model:
   type: logreg # logreg | svm
-  C_grid: [0.01, 0.1, 1, 10]
+  C_grid: [0.0001, 0.001, 0.01, 0.1, 1, 10]
 
 # Ablação do pré-processamento (comparada SÓ na validação)
 experiment:
@@ -66,6 +69,15 @@ experiment:
     - { name: mascara_otsu, background_mask: true, mask_method: otsu, normalization: none }
     - { name: mascara_reinhard, background_mask: true, normalization: reinhard }
     - { name: mascara_macenko, background_mask: true, normalization: macenko }
+    # Operações das aulas (aula 02), sem máscara
+    - { name: equalizacao_v, background_mask: false, normalization: equalize }
+    - { name: alongamento, background_mask: false, normalization: stretch }
+    # Controle: sem cor (mede quanto do desempenho vem da cor)
+    - { name: cinza, background_mask: false, normalization: gray }
+    # Atributos das aulas no lugar de LAB + LBP + GLCM
+    - { name: aulas, background_mask: false, normalization: none, features: course }
+    - { name: aulas_equalizacao_v, background_mask: false, normalization: equalize, features: course }
+    - { name: aulas_alongamento, background_mask: false, normalization: stretch, features: course }
 
 # Processos paralelos na extração de atributos (-1 = todos os núcleos)
 n_jobs: -1
