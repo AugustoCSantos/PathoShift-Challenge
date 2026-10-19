@@ -8,7 +8,8 @@ transformação é depois aplicada a treino, validação e teste.
 
 Saídas em outputs/preprocess/:
     normalizer_<método>.json        parâmetros ajustados (reinhard, macenko, stretch)
-    fig_preprocess_examples.png                         antes/depois
+    fig_preprocess_examples.png                         antes/depois (todos os métodos)
+    fig_equalization.png                                antes/depois da equalização no V + histogramas
     run.json
 """
 from __future__ import annotations
@@ -359,6 +360,47 @@ def fig_examples(records, normalizers, cfg, out_path, rng, n=4):
     plt.close(fig)
 
 
+def fig_equalization(records, cfg, out_path, rng):
+    """Antes e depois da equalização no V: uma imagem por aumento + histograma de V."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    picks = []
+    for i, mag in enumerate(sorted({r["magnification"] for r in records})):
+        label = "benign" if i % 2 == 0 else "malignant"
+        pool = [r for r in records if r["magnification"] == mag and r["label"] == label]
+        picks.append(pool[rng.integers(len(pool))])
+    eq = EqualizeVNormalizer()
+    fig, axes = plt.subplots(len(picks), 3, figsize=(10.5, len(picks) * 2.3),
+                             gridspec_kw={"width_ratios": [1.5, 1.5, 1]}, constrained_layout=True)
+    for i, r in enumerate(picks):
+        rgb = load_rgb(r["path"], cfg["preprocess"]["resize"])
+        out = eq.transform(rgb, None)
+        for j, img in enumerate([rgb, out]):
+            axes[i, j].imshow(img)
+            axes[i, j].axis("off")
+        v0 = cv2.cvtColor(rgb, cv2.COLOR_RGB2HSV)[..., 2].ravel()
+        v1 = cv2.cvtColor(out, cv2.COLOR_RGB2HSV)[..., 2].ravel()
+        ax = axes[i, 2]
+        ax.hist(v0, bins=64, range=(0, 256), color="#8a8a85", alpha=0.6, label="antes")
+        ax.hist(v1, bins=64, range=(0, 256), color="#2a78d6", alpha=0.6, label="depois")
+        ax.set_yticks([])
+        ax.set_xlim(0, 255)
+        ax.spines[["top", "right", "left"]].set_visible(False)
+        axes[i, 0].text(-0.04, 0.5, f'{r["label"]}\n{r["magnification"]}× · {r["patient_id"]}',
+                        transform=axes[i, 0].transAxes, rotation=90, va="center", ha="right", fontsize=8)
+    axes[0, 0].set_title("Original", fontsize=10)
+    axes[0, 1].set_title("Equalização no canal V", fontsize=10)
+    axes[0, 2].set_title("Histograma de V (brilho)", fontsize=10)
+    axes[0, 2].legend(frameon=False, fontsize=8)
+    axes[-1, 2].set_xlabel("V (0–255)")
+    fig.suptitle("Pré-processamento escolhido: equalização de histograma no canal V (HSV)",
+                 x=0.01, ha="left", fontweight="bold")
+    fig.savefig(out_path, dpi=200, bbox_inches="tight")
+    plt.close(fig)
+
+
 def main():
     ap = argparse.ArgumentParser(description="Ajusta normalizadores no treino e gera figura")
     ap.add_argument("--config", default="config.yaml")
@@ -396,6 +438,7 @@ def main():
         run.extra["macenko_fallback"] = {"checked": len(sample), "fallbacks": int(fallbacks)}
     with run.step("figure"):
         fig_examples(train, normalizers, cfg, out_dir / "fig_preprocess_examples.png", rng)
+        fig_equalization(train, cfg, out_dir / "fig_equalization.png", rng)
     run.save(out_dir)
     fb = run.extra["macenko_fallback"]
     print(f"Normalizadores ajustados em até {cfg['preprocess']['normalizer_fit_images']} imagens de "
