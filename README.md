@@ -1,6 +1,6 @@
 # PathoShift-Challenge
 
-Trabalho de Processamento de Imagens: pipeline de processamento e análise de imagens histopatológicas, desenvolvido em três entregas cumulativas (Pathology Image Pipeline, Slide-aware Analysis, Robust Pathology System).
+Trabalho de Processamento de Imagens (entrega única): pipeline de processamento e classificação de tiles histopatológicos de tecido colorretal, com comparação entre um baseline e uma proposta de pré-processamento e teste de robustez a perturbações de brilho/contraste, compressão JPEG, desfoque e ruído.
 
 > Este trabalho não tem finalidade de diagnóstico clínico nem autoriza uso clínico. As predições devem ser tratadas estritamente como resultados experimentais em dados públicos e anonimizados.
 
@@ -12,78 +12,78 @@ Trabalho de Processamento de Imagens: pipeline de processamento e análise de im
 
 ## Dataset
 
-[BreakHis](https://web.inf.ufpr.br/vri/databases/breast-cancer-histopathological-database-breakhis/) (UFPR): 7.909 imagens H&E de tumores de mama, 82 pacientes, aumentos 40×/100×/200×/400×, benigno × maligno em 8 subtipos. _(Confirmar com a disciplina se é o dataset oficial do trabalho.)_
+**PathoShift-CRC**, pacote distribuído pela disciplina: 11.250 imagens TIFF 224×224 do [NCT-CRC-HE-100K-NONORM](https://doi.org/10.5281/zenodo.1214456) (Kather, Halama e Marx, 2018; CC BY 4.0), em 9 classes (`ADI`, `BACK`, `DEB`, `LYM`, `MUC`, `MUS`, `NORM`, `STR`, `TUM`).
 
-O dataset **não vai para o repositório** (4,3 GB). Cada pessoa baixa uma vez:
+| Manifesto | Conteúdo | Uso |
+|---|---|---|
+| `train.csv` | 9.000 imagens, 1.000 por classe | treino |
+| `validation.csv` | 2.250 imagens, 250 por classe | escolha de método e hiperparâmetros |
+| `robustness.csv` | 1 perturbação por imagem de validação | avaliação final (nada é escolhido com ela) |
+| `labels.csv` | rótulos de treino e validação | conferência |
 
-```bash
-python src/download.py                    # baixa (retoma se cair) e extrai em data/BreaKHis_v1/
-python src/download.py --remove-archive   # idem, apagando o .tar.gz depois (libera ~4 GB)
-```
-
-O sha256 do arquivo é conferido com `data.archive_sha256` no `config.yaml`, para todos usarem exatamente o mesmo dataset. Só este script usa a internet; o resto do pipeline é offline.
+O dataset **não vai para o repositório**. Extraia o zip do pacote em `data/pathoshift_crc/` (deve conter `manifests/` e `NCT-CRC-HE-100K-NONORM/`). Só os 11.250 tiles listados nos manifestos são usados.
 
 ## Setup do ambiente
-
-1. Clone o projeto.
-
-2. Crie e ative o ambiente virtual:
 
 ```bash
 python3 -m venv venv
 source venv/bin/activate
-```
-
-3. Instale as dependências:
-
-```bash
 pip install -r requirements.txt
-# opcional, para notebooks: pip install -r requirements-dev.txt
 ```
 
-> Este projeto foi desenvolvido para rodar em **CPU** (sem GPU dedicada). O PyTorch instalado é a versão `+cpu`. Se alguém tiver GPU NVIDIA, pode reinstalar a versão com CUDA normalmente — o pipeline funciona em ambos os casos.
+O avaliador oficial (`data/pathoshift_crc/evaluate_pathoshift_crc.mjs`) precisa de Node.js 18 ou superior.
+
+> Desenvolvido para rodar em **CPU** (sem GPU). O PyTorch instalado é a versão `+cpu`.
 
 ## Estrutura do projeto
 
 ```
-pathoshift/
-├── data/              # dataset baixado (não versionado — ver seção "Dataset")
-├── manifests/         # manifest.jsonl gerado (paths + labels + split)
+├── data/                # pacote PathoShift-CRC extraído (não versionado)
+├── manifests/           # manifest.jsonl gerado pelo prepare.py
 ├── src/
-│   ├── download.py    # baixa e extrai o dataset (único passo com internet)
-│   ├── prepare.py     # leitura + validação + geração do manifesto
-│   ├── eda.py          # análise exploratória
-│   ├── preprocess.py  # pré-processamento (normalização de cor, rejeição de fundo etc.)
-│   ├── model.py         # baseline(s) de classificação
-│   ├── train.py
+│   ├── prepare.py       # valida o pacote e gera o manifesto (partições oficiais)
+│   ├── perturb.py       # perturbações do robustness.csv, aplicadas em memória
+│   ├── eda.py           # análise exploratória (treino e validação)
+│   ├── preprocess.py    # normalizações de cor e equalização
+│   ├── model.py         # atributos (LAB+LBP+GLCM ou das aulas) + classificador
+│   ├── train.py         # ablação na validação
 │   ├── evaluate.py      # métricas, matriz de confusão, exemplos de erro
-│   └── utils.py          # seed, logging, config
-├── config.yaml          # hiperparâmetros, seed, versões
+│   └── utils.py         # seed, config, registro de execução (run.json)
+├── config.yaml          # seed, caminhos, pré-processamento, atributos, variantes
 ├── outputs/             # métricas e tabelas (JSON/CSV versionados; PNGs não)
 ├── cache/               # atributos já calculados (não versionado)
-├── requirements.txt     # dependências do pipeline
-├── requirements-dev.txt # extras para notebooks (opcional)
-├── .gitignore
-└── README.md
+└── requirements.txt
 ```
 
 ## Como rodar
 
-Sempre a partir da raiz do projeto, nesta ordem (depois de `python src/download.py`):
+A partir da raiz do projeto, nesta ordem:
 
 ```bash
-python src/prepare.py --input data/BreaKHis_v1   # valida as imagens, split por paciente -> manifests/manifest.jsonl
-python src/eda.py                                # análise exploratória (só treino) -> outputs/eda/
-python src/preprocess.py                         # ajusta normalizadores no treino + figura -> outputs/preprocess/
-python src/train.py                              # ablação do pré-processamento NA VALIDAÇÃO -> outputs/train/
-python src/evaluate.py --split val               # métricas na validação (quantas vezes quiser)
-python src/evaluate.py --split test              # UMA vez, no fim, com o modelo já escolhido
+python src/prepare.py      # valida o pacote e gera manifests/manifest.jsonl -> outputs/prepare/
+python src/perturb.py      # confere as perturbações e gera a figura -> outputs/perturb/
+python src/eda.py          # análise exploratória -> outputs/eda/
+python src/preprocess.py   # ajusta normalizadores no treino + figuras -> outputs/preprocess/
 ```
 
-`data/` pode ser um link simbólico para outro disco. Se o código de `model.py` ou `preprocess.py` mudar, o cache de atributos é refeito automaticamente.
+_Treino, avaliação e geração dos CSVs de predição: em adaptação (etapas 2–4 do roteiro)._
+
+## Perturbações de robustez
+
+O `robustness.csv` informa tipo, parâmetros e seed, mas não as fórmulas. As usadas aqui (em `src/perturb.py`):
+
+| Tipo | Parâmetros | Implementação |
+|---|---|---|
+| `brightness_contrast` | brightness=0,15; contrast=1,20 | `g = clip(c·(f − μ) + μ + 255·b)`, μ = média da imagem |
+| `jpeg` | quality=35 | codifica/decodifica com OpenCV (libjpeg, 4:2:0) |
+| `gaussian_blur` | sigma=1,2 | `cv2.GaussianBlur`, núcleo `2·ceil(3σ)+1`, borda refletida |
+| `gaussian_noise` | stddev=12 | `f + N(0, σ²)` com `numpy.random.default_rng(seed)`, arredonda e satura |
+
+Nenhuma imagem perturbada é gravada em disco.
 
 ## Reprodutibilidade
 
-- Seed fixa definida em `config.yaml`
-- Versões das dependências diretas travadas em `requirements.txt`; versões efetivas, commit, tempo e memória gravados em `outputs/<etapa>/run.json`
-- Splits de treino/validação/teste separados por paciente/lâmina, sem vazamento de dados
+- Seed fixa em `config.yaml` (`seed: 42`); a seed de cada perturbação vem do `robustness.csv`
+- Versões das dependências travadas em `requirements.txt`; versões efetivas, commit, tempo e memória gravados em `outputs/<etapa>/run.json`
+- Partições oficiais da disciplina (estratificadas por classe). O dataset de origem não identifica pacientes por tile, então a divisão não é por paciente: limitação reconhecida no relatório
+- O `image_id` e o caminho contêm o nome da classe; o modelo recebe só os pixels

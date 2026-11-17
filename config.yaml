@@ -1,56 +1,38 @@
 # Semente aleatória para reprodutibilidade
-# Com a mesma seed, o split sai sempre igual, em qualquer máquina
 seed: 42
 
 data:
-  # Pasta raiz do BreakHis descompactado (contém histology_slides/)
-  root: data/BreaKHis_v1
-  # Origem oficial (UFPR), usada só por src/download.py; o resto é offline.
-  url: https://www.inf.ufpr.br/vri/databases/BreaKHis_v1.tar.gz
-  # sha256 do .tar.gz. Vazio = não confere. Depois do 1º download, copie o
-  # valor impresso pelo download.py para que todos confiram o mesmo arquivo.
-  archive_sha256: d118014cf8a58f6d1fc4571e55efb523c932c85cfba2fb05627e455fc40bd640
-  # Aumentos usados: qualquer subconjunto de [40, 100, 200, 400]
-  magnifications: [40, 100, 200, 400]
-  # "binary" (benigno vs. maligno) ou "subtype" (8 subtipos)
-  task: binary
-
-split:
-  # Proporções por PACIENTE (70/15/15)
-  train: 0.70
-  val: 0.15
-  test: 0.15
-  # Estratificação dos pacientes: "subtype" (padrão) ou "binary".
-  # Por subtipo, os subtipos se espalham pelas partições (com group: base, 7 dos
-  # 8 na validação e no teste) e a classe binária continua equilibrada.
-  stratify: subtype
-  # Unidade do split: "base" (padrão) junta IDs com o mesmo número e sufixo de
-  # letra diferente (14-22549AB, -CD, -G), que podem ser lâminas do mesmo
-  # paciente; "patient" usa cada ID como um paciente (contagem do artigo).
-  group: base
+  # Raiz do pacote PathoShift-CRC extraído (contém manifests/ e NCT-CRC-HE-100K-NONORM/).
+  # Os caminhos dos manifestos oficiais são relativos a esta pasta.
+  root: data/pathoshift_crc
+  # As 9 classes do enunciado (§11.1), na ordem usada em tabelas e figuras
+  classes: [ADI, BACK, DEB, LYM, MUC, MUS, NORM, STR, TUM]
+  image_size: [224, 224] # largura, altura
+  # Contagens esperadas por classe (§11.1); o prepare.py confere
+  expected_per_class: { train: 1000, validation: 250 }
 
 eda:
-  # Pixel de fundo = pouco saturado E claro (HSV em 0-255, como no OpenCV)
+  # Pixel "claro e pouco saturado" (HSV em 0-255, como no OpenCV). No CRC isso
+  # não é só vidro: a gordura (ADI) e o fundo (BACK) também caem aqui.
   bg_sat_max: 20
   bg_val_min: 220
-  # Abaixo deste valor de variância do Laplaciano a imagem é considerada desfocada.
-  # Valor inicial; ajustem olhando fig_worst_focus.png e fig_quality.png.
+  # Abaixo deste valor de variância do Laplaciano a imagem é contada como desfocada.
   focus_threshold: 50.0
 
 preprocess:
-  # Fator de redimensionamento antes de extrair atributos (0.5 -> 350x230).
-  # Reduz o custo em CPU; o mesmo fator vale para treino, validação e teste.
-  resize: 0.5
-  # Quantas imagens de TREINO usar para ajustar o normalizador de cor
+  # Imagens já vêm em 224x224: sem redimensionamento.
+  resize: 1.0
+  # Quantas imagens de TREINO usar para ajustar os normalizadores de cor
   normalizer_fit_images: 300
-  # Configuração usada por padrão. O train.py compara as variantes abaixo
-  # na validação e grava a escolhida junto com o modelo.
-  background_mask: true
-  normalization: macenko # none | reinhard | macenko
+  # Configuração padrão = baseline (sem pré-processamento proposto). A máscara de
+  # fundo fica desligada: apagaria a gordura (ADI) e o próprio fundo (BACK), que
+  # aqui são classes.
+  background_mask: false
+  normalization: none # none | equalize | macenko | reinhard | stretch | gray
 
 features:
-  # Conjunto padrão: "classic" (LAB + LBP + GLCM) ou "course" (atributos das aulas:
-  # HSV, LoG, Sobel, FFT, núcleos por Otsu + morfologia). Variantes podem sobrepor.
+  # "classic" (LAB + LBP + GLCM, baseline da etapa inicial) ou "course"
+  # (atributos das aulas: HSV, LoG, Sobel, FFT, núcleos por Otsu + morfologia)
   set: classic
   lab_bins: 16 # bins por canal no histograma LAB
   lbp: [[8, 1], [16, 2]] # pares (pontos P, raio R) do LBP uniforme
@@ -61,25 +43,17 @@ model:
   type: logreg # logreg | svm
   C_grid: [0.0001, 0.001, 0.01, 0.1, 1, 10]
 
-# Ablação do pré-processamento (comparada SÓ na validação)
+# Variantes comparadas SÓ na validação (etapa 3 do roteiro; lista final a definir)
 experiment:
   variants:
-    - { name: sem_preproc, background_mask: false, normalization: none }
-    - { name: mascara, background_mask: true, normalization: none }
-    - { name: mascara_otsu, background_mask: true, mask_method: otsu, normalization: none }
-    - { name: mascara_reinhard, background_mask: true, normalization: reinhard }
-    - { name: mascara_macenko, background_mask: true, normalization: macenko }
-    # Operações das aulas (aula 02), sem máscara
-    - { name: equalizacao_v, background_mask: false, normalization: equalize }
-    - { name: alongamento, background_mask: false, normalization: stretch }
-    # Controle: sem cor (mede quanto do desempenho vem da cor)
-    - { name: cinza, background_mask: false, normalization: gray }
-    # Atributos das aulas no lugar de LAB + LBP + GLCM
+    - { name: sem_preproc, background_mask: false, normalization: none } # baseline
+    - { name: equalizacao_v, background_mask: false, normalization: equalize } # proposta
+    - { name: macenko, background_mask: false, normalization: macenko }
+    - { name: cinza, background_mask: false, normalization: gray } # controle: peso da cor
     - { name: aulas, background_mask: false, normalization: none, features: course }
     - { name: aulas_equalizacao_v, background_mask: false, normalization: equalize, features: course }
-    - { name: aulas_alongamento, background_mask: false, normalization: stretch, features: course }
 
-# Processos paralelos na extração de atributos (-1 = todos os núcleos)
+# Processos paralelos (-1 = todos os núcleos; o limite do enunciado é medido com 4)
 n_jobs: -1
 
 paths:

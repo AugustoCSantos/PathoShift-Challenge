@@ -4,7 +4,7 @@ Uso (gera a figura de antes/depois e os parâmetros dos normalizadores):
     python src/preprocess.py --config config.yaml
 
 Os normalizadores são AJUSTADOS SÓ COM IMAGENS DE TREINO. A mesma
-transformação é depois aplicada a treino, validação e teste.
+transformação é depois aplicada a treino, validação e robustez.
 
 Saídas em outputs/preprocess/:
     normalizer_<método>.json        parâmetros ajustados (reinhard, macenko, stretch)
@@ -284,7 +284,7 @@ def normalizer_from_dict(d: dict | None):
 
 
 def fit_normalizer(method: str, train_records: list[dict], cfg: dict, rng):
-    """Ajusta o normalizador numa amostra do TREINO (nunca validação/teste)."""
+    """Ajusta o normalizador numa amostra do TREINO (nunca validação/robustez)."""
     assert all(r["split"] == "train" for r in train_records), "normalizador só no treino"
     n = min(cfg["preprocess"]["normalizer_fit_images"], len(train_records))
     idx = rng.choice(len(train_records), n, replace=False)
@@ -329,7 +329,11 @@ def fig_examples(records, normalizers, cfg, out_path, rng, n=4):
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 
-    picks = [records[i] for i in rng.choice(len(records), min(n, len(records)), replace=False)]
+    # ADI e BACK mostram por que a máscara de fundo fica desligada neste dataset
+    picks = []
+    for label in ("ADI", "BACK", "MUC", "TUM")[:n]:
+        pool = [r for r in records if r["label"] == label]
+        picks.append(pool[rng.integers(len(pool))])
     cols = ["Original", "Máscara (limiar fixo)", "Máscara (Otsu)", "Equalização V",
             "Alongamento", "Reinhard", "Macenko"]
     fig, axes = plt.subplots(len(picks), len(cols), figsize=(len(cols) * 2.6, len(picks) * 1.9),
@@ -352,7 +356,7 @@ def fig_examples(records, normalizers, cfg, out_path, rng, n=4):
             axes[i, j].axis("off")
             if i == 0:
                 axes[i, j].set_title(cols[j], fontsize=10)
-        axes[i, 0].text(-0.04, 0.5, f'{r["label"]}\n{r["patient_id"]}', transform=axes[i, 0].transAxes,
+        axes[i, 0].text(-0.04, 0.5, r["label"], transform=axes[i, 0].transAxes,
                         rotation=90, va="center", ha="right", fontsize=8)
     fig.suptitle("Pré-processamento (fundo escurecido = fora da máscara)", x=0.01, ha="left",
                  fontweight="bold")
@@ -361,15 +365,14 @@ def fig_examples(records, normalizers, cfg, out_path, rng, n=4):
 
 
 def fig_equalization(records, cfg, out_path, rng):
-    """Antes e depois da equalização no V: uma imagem por aumento + histograma de V."""
+    """Antes e depois da equalização no V para algumas classes + histograma de V."""
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 
     picks = []
-    for i, mag in enumerate(sorted({r["magnification"] for r in records})):
-        label = "benign" if i % 2 == 0 else "malignant"
-        pool = [r for r in records if r["magnification"] == mag and r["label"] == label]
+    for label in ("ADI", "LYM", "STR", "TUM"):
+        pool = [r for r in records if r["label"] == label]
         picks.append(pool[rng.integers(len(pool))])
     eq = EqualizeVNormalizer()
     fig, axes = plt.subplots(len(picks), 3, figsize=(10.5, len(picks) * 2.3),
@@ -388,14 +391,14 @@ def fig_equalization(records, cfg, out_path, rng):
         ax.set_yticks([])
         ax.set_xlim(0, 255)
         ax.spines[["top", "right", "left"]].set_visible(False)
-        axes[i, 0].text(-0.04, 0.5, f'{r["label"]}\n{r["magnification"]}× · {r["patient_id"]}',
-                        transform=axes[i, 0].transAxes, rotation=90, va="center", ha="right", fontsize=8)
+        axes[i, 0].text(-0.04, 0.5, r["label"], transform=axes[i, 0].transAxes,
+                        rotation=90, va="center", ha="right", fontsize=9)
     axes[0, 0].set_title("Original", fontsize=10)
     axes[0, 1].set_title("Equalização no canal V", fontsize=10)
     axes[0, 2].set_title("Histograma de V (brilho)", fontsize=10)
     axes[0, 2].legend(frameon=False, fontsize=8)
     axes[-1, 2].set_xlabel("V (0–255)")
-    fig.suptitle("Pré-processamento escolhido: equalização de histograma no canal V (HSV)",
+    fig.suptitle("Proposta: equalização de histograma no canal V (HSV)",
                  x=0.01, ha="left", fontweight="bold")
     fig.savefig(out_path, dpi=200, bbox_inches="tight")
     plt.close(fig)
