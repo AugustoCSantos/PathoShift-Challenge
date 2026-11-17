@@ -1,0 +1,5 @@
+perturbation,n,psnr_mean_db,mean_abs_diff,saturated_fraction
+brightness_contrast,563,18.96,29.27,0.3812
+jpeg,563,31.69,5.7,0.0092
+gaussian_blur,562,30.37,7.08,0.0
+gaussian_noise,562,26.84,9.31,0.0443

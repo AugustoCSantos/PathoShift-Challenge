@@ -1,33 +1,36 @@
 {
-  "stage": "evaluate_val",
-  "started_utc": "2026-10-19T01:56:19+00:00",
-  "total_seconds": 1.631,
+  "stage": "perturb",
+  "started_utc": "2026-11-17T16:07:49+00:00",
+  "total_seconds": 8.783,
   "step_seconds": {
-    "features": 0.001,
-    "predict": 0.009
+    "apply_twice_and_measure": 6.348,
+    "figure": 2.433
   },
-  "peak_memory_mb": 597.0,
+  "peak_memory_mb": 496.2,
   "seed": 42,
   "config": {
     "seed": 42,
     "data": {
-      "root": "data/BreaKHis_v1",
-      "url": "https://www.inf.ufpr.br/vri/databases/BreaKHis_v1.tar.gz",
-      "archive_sha256": "d118014cf8a58f6d1fc4571e55efb523c932c85cfba2fb05627e455fc40bd640",
-      "magnifications": [
-        40,
-        100,
-        200,
-        400
+      "root": "data/pathoshift_crc",
+      "classes": [
+        "ADI",
+        "BACK",
+        "DEB",
+        "LYM",
+        "MUC",
+        "MUS",
+        "NORM",
+        "STR",
+        "TUM"
       ],
-      "task": "binary"
-    },
-    "split": {
-      "train": 0.7,
-      "val": 0.15,
-      "test": 0.15,
-      "stratify": "subtype",
-      "group": "base"
+      "image_size": [
+        224,
+        224
+      ],
+      "expected_per_class": {
+        "train": 1000,
+        "validation": 250
+      }
     },
     "eda": {
       "bg_sat_max": 20,
@@ -35,10 +38,10 @@
       "focus_threshold": 50.0
     },
     "preprocess": {
-      "resize": 0.5,
+      "resize": 1.0,
       "normalizer_fit_images": 300,
-      "background_mask": true,
-      "normalization": "macenko"
+      "background_mask": false,
+      "normalization": "none"
     },
     "features": {
       "set": "classic",
@@ -78,35 +81,14 @@
           "normalization": "none"
         },
         {
-          "name": "mascara",
-          "background_mask": true,
-          "normalization": "none"
-        },
-        {
-          "name": "mascara_otsu",
-          "background_mask": true,
-          "mask_method": "otsu",
-          "normalization": "none"
-        },
-        {
-          "name": "mascara_reinhard",
-          "background_mask": true,
-          "normalization": "reinhard"
-        },
-        {
-          "name": "mascara_macenko",
-          "background_mask": true,
-          "normalization": "macenko"
-        },
-        {
           "name": "equalizacao_v",
           "background_mask": false,
           "normalization": "equalize"
         },
         {
-          "name": "alongamento",
+          "name": "macenko",
           "background_mask": false,
-          "normalization": "stretch"
+          "normalization": "macenko"
         },
         {
           "name": "cinza",
@@ -124,12 +106,6 @@
           "background_mask": false,
           "normalization": "equalize",
           "features": "course"
-        },
-        {
-          "name": "aulas_alongamento",
-          "background_mask": false,
-          "normalization": "stretch",
-          "features": "course"
         }
       ]
     },
@@ -140,7 +116,7 @@
       "cache": "cache"
     }
   },
-  "git_commit": "fe26d0344d74c1e06f15e140901fd4d62918d0cd-dirty",
+  "git_commit": "44f581a8538f169cad709e1f31b3c81ac6c97270",
   "python": "3.12.3",
   "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.39",
   "cpu_count": 12,
@@ -158,6 +134,36 @@
     "joblib": "1.6.0",
     "scipy": "1.18.1"
   },
-  "n_images": 937,
-  "n_errors": 110
+  "n_rows": 2250,
+  "n_mismatches": 0,
+  "stats": [
+    {
+      "perturbation": "brightness_contrast",
+      "n": 563,
+      "psnr_mean_db": 18.96,
+      "mean_abs_diff": 29.27,
+      "saturated_fraction": 0.3812
+    },
+    {
+      "perturbation": "jpeg",
+      "n": 563,
+      "psnr_mean_db": 31.69,
+      "mean_abs_diff": 5.7,
+      "saturated_fraction": 0.0092
+    },
+    {
+      "perturbation": "gaussian_blur",
+      "n": 562,
+      "psnr_mean_db": 30.37,
+      "mean_abs_diff": 7.08,
+      "saturated_fraction": 0.0
+    },
+    {
+      "perturbation": "gaussian_noise",
+      "n": 562,
+      "psnr_mean_db": 26.84,
+      "mean_abs_diff": 9.31,
+      "saturated_fraction": 0.0443
+    }
+  ]
 }

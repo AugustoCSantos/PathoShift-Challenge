@@ -1,34 +1,37 @@
 {
   "stage": "prepare",
-  "started_utc": "2026-10-19T01:44:49+00:00",
-  "total_seconds": 70.338,
+  "started_utc": "2026-11-17T16:07:32+00:00",
+  "total_seconds": 13.867,
   "step_seconds": {
-    "scan_and_validate": 70.268,
-    "duplicates_and_conflicts": 0.007,
-    "split": 0.003
+    "read_manifests": 0.115,
+    "validate_images": 13.501,
+    "robustness_manifest": 0.159
   },
-  "peak_memory_mb": 398.7,
+  "peak_memory_mb": 419.5,
   "seed": 42,
   "config": {
     "seed": 42,
     "data": {
-      "root": "data/BreaKHis_v1",
-      "url": "https://www.inf.ufpr.br/vri/databases/BreaKHis_v1.tar.gz",
-      "archive_sha256": "d118014cf8a58f6d1fc4571e55efb523c932c85cfba2fb05627e455fc40bd640",
-      "magnifications": [
-        40,
-        100,
-        200,
-        400
+      "root": "data/pathoshift_crc",
+      "classes": [
+        "ADI",
+        "BACK",
+        "DEB",
+        "LYM",
+        "MUC",
+        "MUS",
+        "NORM",
+        "STR",
+        "TUM"
       ],
-      "task": "binary"
-    },
-    "split": {
-      "train": 0.7,
-      "val": 0.15,
-      "test": 0.15,
-      "stratify": "subtype",
-      "group": "base"
+      "image_size": [
+        224,
+        224
+      ],
+      "expected_per_class": {
+        "train": 1000,
+        "validation": 250
+      }
     },
     "eda": {
       "bg_sat_max": 20,
@@ -36,10 +39,10 @@
       "focus_threshold": 50.0
     },
     "preprocess": {
-      "resize": 0.5,
+      "resize": 1.0,
       "normalizer_fit_images": 300,
-      "background_mask": true,
-      "normalization": "macenko"
+      "background_mask": false,
+      "normalization": "none"
     },
     "features": {
       "set": "classic",
@@ -79,35 +82,14 @@
           "normalization": "none"
         },
         {
-          "name": "mascara",
-          "background_mask": true,
-          "normalization": "none"
-        },
-        {
-          "name": "mascara_otsu",
-          "background_mask": true,
-          "mask_method": "otsu",
-          "normalization": "none"
-        },
-        {
-          "name": "mascara_reinhard",
-          "background_mask": true,
-          "normalization": "reinhard"
-        },
-        {
-          "name": "mascara_macenko",
-          "background_mask": true,
-          "normalization": "macenko"
-        },
-        {
           "name": "equalizacao_v",
           "background_mask": false,
           "normalization": "equalize"
         },
         {
-          "name": "alongamento",
+          "name": "macenko",
           "background_mask": false,
-          "normalization": "stretch"
+          "normalization": "macenko"
         },
         {
           "name": "cinza",
@@ -125,12 +107,6 @@
           "background_mask": false,
           "normalization": "equalize",
           "features": "course"
-        },
-        {
-          "name": "aulas_alongamento",
-          "background_mask": false,
-          "normalization": "stretch",
-          "features": "course"
         }
       ]
     },
@@ -141,7 +117,7 @@
       "cache": "cache"
     }
   },
-  "git_commit": "fe26d0344d74c1e06f15e140901fd4d62918d0cd-dirty",
+  "git_commit": "44f581a8538f169cad709e1f31b3c81ac6c97270",
   "python": "3.12.3",
   "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.39",
   "cpu_count": 12,
@@ -159,15 +135,45 @@
     "joblib": "1.6.0",
     "scipy": "1.18.1"
   },
-  "n_images": 7909,
-  "n_patients": 81,
-  "n_problems": {
-    "tamanho_inesperado": 74,
-    "paciente_com_mais_de_um_rotulo": 1
+  "package_root": "/home/augusto/PathoShift-Challenge/data/pathoshift_crc",
+  "official_manifests_sha256": {
+    "labels.csv": "f8e4952b7342ee69dbbfe111ed9bb6d474991a1fc6f1d36c9076a6be6542e93b",
+    "robustness.csv": "29bb8b6fcb366bdd03de4814d628012b995de5d16fae8c54f9ca62992d83e357",
+    "train.csv": "b8e28c049e5917b8aff98d5647cc78bd02925d9c418d41b19948385c232723d1",
+    "validation.csv": "c85509a2d4dfe718f02e44b5c08c380c58282e932691ea354be901e86f5c9bf6"
   },
-  "stratify_key": "label_subtype",
-  "group_key": "patient_group",
-  "n_groups": 70,
+  "n_images": 11250,
+  "n_robustness_rows": 2250,
+  "checks": {
+    "caminhos_unicos": true,
+    "labels_csv_consistente": true,
+    "contagens_por_classe_ok": true,
+    "pixels_duplicados": 0,
+    "pixels_duplicados_entre_treino_e_validacao": 0,
+    "robustez_uma_por_imagem_de_validacao": true,
+    "robustez_ids_unicos": true,
+    "robustez_por_tipo": {
+      "brightness_contrast": 563,
+      "jpeg": 563,
+      "gaussian_blur": 562,
+      "gaussian_noise": 562
+    },
+    "robustez_parametros": {
+      "brightness_contrast": [
+        "{\"brightness\": 0.15, \"contrast\": 1.2}"
+      ],
+      "jpeg": [
+        "{\"quality\": 35.0}"
+      ],
+      "gaussian_blur": [
+        "{\"sigma\": 1.2}"
+      ],
+      "gaussian_noise": [
+        "{\"stddev\": 12.0}"
+      ]
+    }
+  },
+  "n_problems": {},
   "manifest": "manifests/manifest.jsonl",
-  "manifest_sha256": "fe9ec599fb6821c83d8683c29bc1768722908f79f020ab7631f0852c4c139acf"
+  "manifest_sha256": "294bae258b472993419b3ba74da620768ac08dc664acb500fd3cb2c1c4a5439f"
 }

@@ -1,36 +1,39 @@
 {
   "stage": "preprocess",
-  "started_utc": "2026-10-19T02:10:13+00:00",
-  "total_seconds": 16.935,
+  "started_utc": "2026-11-17T16:08:15+00:00",
+  "total_seconds": 7.239,
   "step_seconds": {
-    "fit_reinhard": 3.818,
-    "fit_macenko": 2.98,
-    "fit_stretch": 3.273,
-    "macenko_fallback_check": 2.807,
-    "figure": 4.056
+    "fit_reinhard": 1.304,
+    "fit_macenko": 0.725,
+    "fit_stretch": 0.947,
+    "macenko_fallback_check": 1.067,
+    "figure": 3.195
   },
-  "peak_memory_mb": 551.2,
+  "peak_memory_mb": 534.9,
   "seed": 42,
   "config": {
     "seed": 42,
     "data": {
-      "root": "data/BreaKHis_v1",
-      "url": "https://www.inf.ufpr.br/vri/databases/BreaKHis_v1.tar.gz",
-      "archive_sha256": "d118014cf8a58f6d1fc4571e55efb523c932c85cfba2fb05627e455fc40bd640",
-      "magnifications": [
-        40,
-        100,
-        200,
-        400
+      "root": "data/pathoshift_crc",
+      "classes": [
+        "ADI",
+        "BACK",
+        "DEB",
+        "LYM",
+        "MUC",
+        "MUS",
+        "NORM",
+        "STR",
+        "TUM"
       ],
-      "task": "binary"
-    },
-    "split": {
-      "train": 0.7,
-      "val": 0.15,
-      "test": 0.15,
-      "stratify": "subtype",
-      "group": "base"
+      "image_size": [
+        224,
+        224
+      ],
+      "expected_per_class": {
+        "train": 1000,
+        "validation": 250
+      }
     },
     "eda": {
       "bg_sat_max": 20,
@@ -38,10 +41,10 @@
       "focus_threshold": 50.0
     },
     "preprocess": {
-      "resize": 0.5,
+      "resize": 1.0,
       "normalizer_fit_images": 300,
-      "background_mask": true,
-      "normalization": "macenko"
+      "background_mask": false,
+      "normalization": "none"
     },
     "features": {
       "set": "classic",
@@ -81,35 +84,14 @@
           "normalization": "none"
         },
         {
-          "name": "mascara",
-          "background_mask": true,
-          "normalization": "none"
-        },
-        {
-          "name": "mascara_otsu",
-          "background_mask": true,
-          "mask_method": "otsu",
-          "normalization": "none"
-        },
-        {
-          "name": "mascara_reinhard",
-          "background_mask": true,
-          "normalization": "reinhard"
-        },
-        {
-          "name": "mascara_macenko",
-          "background_mask": true,
-          "normalization": "macenko"
-        },
-        {
           "name": "equalizacao_v",
           "background_mask": false,
           "normalization": "equalize"
         },
         {
-          "name": "alongamento",
+          "name": "macenko",
           "background_mask": false,
-          "normalization": "stretch"
+          "normalization": "macenko"
         },
         {
           "name": "cinza",
@@ -127,12 +109,6 @@
           "background_mask": false,
           "normalization": "equalize",
           "features": "course"
-        },
-        {
-          "name": "aulas_alongamento",
-          "background_mask": false,
-          "normalization": "stretch",
-          "features": "course"
         }
       ]
     },
@@ -143,7 +119,7 @@
       "cache": "cache"
     }
   },
-  "git_commit": "6ef6dcc4decfd9ae8f80075f4efa5590b5164d94-dirty",
+  "git_commit": "44f581a8538f169cad709e1f31b3c81ac6c97270",
   "python": "3.12.3",
   "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.39",
   "cpu_count": 12,
@@ -163,6 +139,6 @@
   },
   "macenko_fallback": {
     "checked": 200,
-    "fallbacks": 68
+    "fallbacks": 89
   }
 }
