@@ -41,7 +41,8 @@ features:
 
 model:
   type: logreg # logreg | svm
-  C_grid: [0.0001, 0.001, 0.01, 0.1, 1, 10]
+  # Estendida até 1000 porque na etapa 2 o melhor C do baseline caiu na borda (C=10)
+  C_grid: [0.0001, 0.001, 0.01, 0.1, 1, 10, 100, 1000]
 
 # Variantes comparadas SÓ na validação (etapa 3 do roteiro; lista final a definir)
 experiment:

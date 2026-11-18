@@ -1,14 +1,15 @@
 """Treina o baseline e faz a ablação do pré-processamento NA VALIDAÇÃO.
 
 Uso:
-    python src/train.py --config config.yaml
+    python src/train.py --variants sem_preproc --out outputs/baseline   # etapa 2: só o baseline
+    python src/train.py                                                   # etapa 3: todas as variantes
 
-Para cada variante de pré-processamento (config: experiment.variants) e cada C
-(config: model.C_grid), treina no TREINO e mede na VALIDAÇÃO. A melhor
-combinação (F1 macro na validação; empate -> acurácia balanceada) é salva.
-O conjunto de TESTE não é lido aqui.
+Para cada variante de pré-processamento (config: experiment.variants, ou só as
+de --variants) e cada C (config: model.C_grid), treina no TREINO e mede na
+VALIDAÇÃO. A melhor combinação (F1 macro na validação; empate -> acurácia
+balanceada; depois menor C) é salva. O robustness.csv não é lido aqui.
 
-Saídas em outputs/train/:
+Saídas em --out (padrão outputs/train/):
     ablation.csv         todas as combinações variante x C (validação)
     ablation_best.csv    melhor C de cada variante  -> Tabela A do relatório
     selected.json        variante, C e métricas da escolha final
@@ -44,7 +45,7 @@ def read_manifest(path) -> list[dict]:
 def code_hash() -> str:
     """Hash do código que gera os atributos (entra na chave do cache)."""
     h = hashlib.sha1()
-    for name in ("model.py", "preprocess.py"):
+    for name in ("model.py", "preprocess.py", "perturb.py"):
         h.update((Path(__file__).resolve().parent / name).read_bytes())
     return h.hexdigest()[:12]
 
@@ -61,13 +62,13 @@ def preprocess_params(cfg: dict) -> dict:
             "bg_sat_max": cfg["eda"]["bg_sat_max"], "bg_val_min": cfg["eda"]["bg_val_min"]}
 
 
-def _one(path, variant, norm_dict, cfg):
+def _one(record, variant, norm_dict, cfg):
     norm = normalizer_from_dict(norm_dict)
-    rgb, mask = preprocess_image(path, variant, norm, cfg)
+    rgb, mask = preprocess_image(record, variant, norm, cfg)
     return extract_features(rgb, mask, cfg["features"])
 
 
-def compute_features(records, variant, norm_dict, cfg, tag: str) -> np.ndarray:
+def compute_features(records, variant, norm_dict, cfg, tag: str, use_cache: bool = True) -> np.ndarray:
     """Atributos de uma lista de imagens, com cache em disco.
 
     A chave do cache inclui tudo o que muda os atributos (variante, parâmetros
@@ -84,10 +85,10 @@ def compute_features(records, variant, norm_dict, cfg, tag: str) -> np.ndarray:
     }, sort_keys=True)
     key = hashlib.sha1(key_src.encode()).hexdigest()[:16]
     cache = Path(cfg["paths"].get("cache", "cache")) / f"feat_{tag}_{key}.npy"
-    if cache.exists():
+    if use_cache and cache.exists():
         return np.load(cache)
     X = Parallel(n_jobs=cfg.get("n_jobs", -1))(
-        delayed(_one)(r["path"], variant, norm_dict, cfg) for r in records)
+        delayed(_one)(r, variant, norm_dict, cfg) for r in records)
     X = np.vstack(X)
     cache.parent.mkdir(parents=True, exist_ok=True)
     np.save(cache, X)
@@ -105,17 +106,31 @@ def val_metrics(y_true, y_pred) -> dict:
 def main():
     ap = argparse.ArgumentParser(description="Treino + ablação na validação")
     ap.add_argument("--config", default="config.yaml")
+    ap.add_argument("--variants", nargs="+", help="nomes de experiment.variants (padrão: todas)")
+    ap.add_argument("--out", help="pasta de saída (padrão: outputs/train)")
+    ap.add_argument("--n-jobs", type=int, help="sobrepõe n_jobs do config")
     args = ap.parse_args()
 
     cfg = load_config(args.config)
+    if args.n_jobs is not None:
+        cfg["n_jobs"] = args.n_jobs
     set_seed(cfg["seed"])
-    out_dir = Path(cfg["paths"]["outputs"]) / "train"
+    out_dir = Path(args.out) if args.out else Path(cfg["paths"]["outputs"]) / "train"
     out_dir.mkdir(parents=True, exist_ok=True)
+
+    variants = cfg["experiment"]["variants"]
+    if args.variants:
+        unknown = set(args.variants) - {v["name"] for v in variants}
+        if unknown:
+            raise SystemExit(f"Variantes desconhecidas: {sorted(unknown)}")
+        variants = [v for v in variants if v["name"] in args.variants]
 
     records = read_manifest(cfg["paths"]["manifest"])
     train = [r for r in records if r["split"] == "train"]
-    val = [r for r in records if r["split"] == "val"]
-    classes = sorted({r["label"] for r in records})
+    val = [r for r in records if r["split"] == "validation"]
+    # Ordem das classes do config (a mesma de tabelas e figuras)
+    classes = list(cfg["data"]["classes"])
+    assert {r["label"] for r in train + val} == set(classes), "classes do manifesto != config"
     y_tr = np.array([classes.index(r["label"]) for r in train])
     y_va = np.array([classes.index(r["label"]) for r in val])
     model_type = cfg["model"]["type"]
@@ -123,7 +138,7 @@ def main():
 
     run = RunLog("train", cfg)
     rows, norms = [], {}
-    for variant in cfg["experiment"]["variants"]:
+    for variant in variants:
         name = variant["name"]
         method = variant.get("normalization", "none")
         vcfg = variant_cfg(cfg, variant)
@@ -150,7 +165,7 @@ def main():
 
     # Escolha: maior F1 macro; empate -> maior acurácia balanceada; depois menor C
     best = max(rows, key=lambda r: (r["f1_macro"], r["balanced_accuracy"], -r["C"]))
-    best_variant = next(v for v in cfg["experiment"]["variants"] if v["name"] == best["variant"])
+    best_variant = next(v for v in variants if v["name"] == best["variant"])
 
     best_cfg = variant_cfg(cfg, best_variant)
     with run.step("refit_best"):
@@ -181,7 +196,8 @@ def main():
         {"selected_on": "validation", **best, "n_features": int(X_tr.shape[1])},
         indent=2, ensure_ascii=False), encoding="utf-8")
 
-    run.extra.update({"n_train": len(train), "n_val": len(val), "selected": best})
+    run.extra.update({"n_train": len(train), "n_val": len(val), "variants": [v["name"] for v in variants],
+                      "selected": best})
     run.save(out_dir)
     print(f"\nEscolhido na validação: {best['variant']} (C={best['C']}) "
           f"F1 macro={best['f1_macro']:.4f}. Modelo em {out_dir / 'model.joblib'}")

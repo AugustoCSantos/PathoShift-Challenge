@@ -23,6 +23,7 @@ import cv2
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from perturb import load_record_rgb  # noqa: E402
 from utils import RunLog, load_config, set_seed  # noqa: E402
 
 
@@ -307,12 +308,15 @@ def fit_normalizer(method: str, train_records: list[dict], cfg: dict, rng):
 
 # --------------------------------------------------------------------------- pipeline
 
-def preprocess_image(path: str, variant: dict, normalizer, cfg: dict):
-    """Lê, redimensiona, calcula a máscara e normaliza a cor.
+def preprocess_image(record: dict, variant: dict, normalizer, cfg: dict):
+    """Lê (aplicando a perturbação, se o registro for de robustez), calcula a
+    máscara e normaliza a cor.
 
+    A leitura passa por perturb.load_record_rgb: o pré-processamento vem
+    DEPOIS da perturbação, como aconteceria com uma imagem degradada de verdade.
     Devolve (rgb, mask). Sem máscara de fundo, a máscara cobre a imagem toda.
     """
-    rgb = load_rgb(path, cfg["preprocess"]["resize"])
+    rgb = load_record_rgb(record, cfg["preprocess"]["resize"])
     mask = tissue_mask(rgb, cfg["eda"]["bg_sat_max"], cfg["eda"]["bg_val_min"],
                        method=variant.get("mask_method", "fixed"))
     if normalizer is not None:

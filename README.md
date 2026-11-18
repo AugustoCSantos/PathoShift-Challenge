@@ -66,7 +66,27 @@ python src/eda.py          # análise exploratória -> outputs/eda/
 python src/preprocess.py   # ajusta normalizadores no treino + figuras -> outputs/preprocess/
 ```
 
-_Treino, avaliação e geração dos CSVs de predição: em adaptação (etapas 2–4 do roteiro)._
+Baseline (LAB + LBP + GLCM + regressão logística, sem pré-processamento; C escolhido só na validação):
+
+```bash
+taskset -c 0-3 python src/train.py --variants sem_preproc --out outputs/baseline --n-jobs 4
+taskset -c 0-3 python src/evaluate.py --model outputs/baseline/model.joblib \
+    --split validation --n-jobs 4 --no-cache
+```
+
+O `evaluate.py` grava `predictions_validation.csv` no formato do enunciado (`image_id,predicted_label,confidence`), roda o avaliador oficial (`official_metrics.json`) e confere que o F1 macro bate com o calculado em Python. Com `--no-cache` os atributos são recalculados, e o `run.json` registra `inference_seconds` (leitura + atributos + predição). `taskset -c 0-3` limita a execução a 4 núcleos, como no §11.4 (no macOS/Windows, sem `taskset`, use só `--n-jobs 4`).
+
+O `robustness.csv` só é avaliado com `--split robustness --final`, depois que a configuração estiver travada; cada rodada fica em `outputs/evaluate/robustness_runs.log`.
+
+_Ablação e avaliação de robustez: etapas 3–4 do roteiro._
+
+### Resultado do baseline (validação)
+
+| Configuração | C | F1 macro | Acurácia | Treino (4 núcleos) | Inferência, 2.250 imagens (4 núcleos) |
+|---|---|---|---|---|---|
+| `sem_preproc` | 10 | 0,939 | 0,939 | ~2 min | ~16 s |
+
+Grade de C em `outputs/baseline/ablation.csv`; métricas por classe e matriz de confusão em `outputs/evaluate/sem_preproc/validation/`.
 
 ## Perturbações de robustez
 
