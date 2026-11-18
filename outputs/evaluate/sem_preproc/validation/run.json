@@ -1,14 +1,14 @@
 {
   "stage": "evaluate_validation",
-  "started_utc": "2026-11-18T14:02:54+00:00",
-  "total_seconds": 18.693,
+  "started_utc": "2026-11-18T14:28:04+00:00",
+  "total_seconds": 19.499,
   "step_seconds": {
-    "features": 16.304,
-    "predict": 0.01,
-    "official_evaluator": 0.09,
-    "figures": 2.264
+    "features": 16.921,
+    "predict": 0.013,
+    "official_evaluator": 0.088,
+    "figures": 2.447
   },
-  "peak_memory_mb": 599.8,
+  "peak_memory_mb": 599.5,
   "seed": 42,
   "config": {
     "seed": 42,
@@ -120,7 +120,7 @@
       "cache": "cache"
     }
   },
-  "git_commit": "db461a50c402cb9a314afb0b660236ef6069e0df",
+  "git_commit": "3e31d90d27777a752ef896b8e91d986537069b88",
   "python": "3.12.3",
   "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.39",
   "cpu_count": 12,
@@ -141,7 +141,7 @@
   "n_images": 2250,
   "n_errors": 137,
   "model_file": "outputs/baseline/model.joblib",
-  "inference_seconds": 16.31,
+  "inference_seconds": 16.93,
   "feature_cache_used": false,
   "cpu_cores_available": 4,
   "n_jobs": 4,

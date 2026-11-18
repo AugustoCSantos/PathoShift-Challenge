@@ -1,14 +1,14 @@
 {
   "stage": "train",
-  "started_utc": "2026-11-18T14:00:42+00:00",
-  "total_seconds": 127.081,
+  "started_utc": "2026-11-18T14:25:39+00:00",
+  "total_seconds": 116.186,
   "step_seconds": {
     "sem_preproc_fit_normalizer": 0.0,
-    "sem_preproc_features": 76.075,
-    "sem_preproc_fit_grid": 44.783,
-    "refit_best": 6.219
+    "sem_preproc_features": 76.916,
+    "sem_preproc_fit_grid": 33.551,
+    "refit_best": 5.712
   },
-  "peak_memory_mb": 535.4,
+  "peak_memory_mb": 534.9,
   "seed": 42,
   "config": {
     "seed": 42,
@@ -120,7 +120,7 @@
       "cache": "cache"
     }
   },
-  "git_commit": "db461a50c402cb9a314afb0b660236ef6069e0df",
+  "git_commit": "3e31d90d27777a752ef896b8e91d986537069b88",
   "python": "3.12.3",
   "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.39",
   "cpu_count": 12,

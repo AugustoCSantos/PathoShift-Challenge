@@ -1,12 +1,12 @@
 {
   "stage": "perturb",
-  "started_utc": "2026-11-17T16:07:49+00:00",
-  "total_seconds": 8.783,
+  "started_utc": "2026-11-18T14:25:02+00:00",
+  "total_seconds": 8.283,
   "step_seconds": {
-    "apply_twice_and_measure": 6.348,
-    "figure": 2.433
+    "apply_twice_and_measure": 5.974,
+    "figure": 2.308
   },
-  "peak_memory_mb": 496.2,
+  "peak_memory_mb": 496.3,
   "seed": 42,
   "config": {
     "seed": 42,
@@ -70,7 +70,9 @@
         0.01,
         0.1,
         1,
-        10
+        10,
+        100,
+        1000
       ]
     },
     "experiment": {
@@ -116,7 +118,7 @@
       "cache": "cache"
     }
   },
-  "git_commit": "44f581a8538f169cad709e1f31b3c81ac6c97270",
+  "git_commit": "3e31d90d27777a752ef896b8e91d986537069b88",
   "python": "3.12.3",
   "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.39",
   "cpu_count": 12,
