@@ -1,0 +1,158 @@
+{
+  "stage": "train",
+  "started_utc": "2026-11-18T14:00:42+00:00",
+  "total_seconds": 127.081,
+  "step_seconds": {
+    "sem_preproc_fit_normalizer": 0.0,
+    "sem_preproc_features": 76.075,
+    "sem_preproc_fit_grid": 44.783,
+    "refit_best": 6.219
+  },
+  "peak_memory_mb": 535.4,
+  "seed": 42,
+  "config": {
+    "seed": 42,
+    "data": {
+      "root": "data/pathoshift_crc",
+      "classes": [
+        "ADI",
+        "BACK",
+        "DEB",
+        "LYM",
+        "MUC",
+        "MUS",
+        "NORM",
+        "STR",
+        "TUM"
+      ],
+      "image_size": [
+        224,
+        224
+      ],
+      "expected_per_class": {
+        "train": 1000,
+        "validation": 250
+      }
+    },
+    "eda": {
+      "bg_sat_max": 20,
+      "bg_val_min": 220,
+      "focus_threshold": 50.0
+    },
+    "preprocess": {
+      "resize": 1.0,
+      "normalizer_fit_images": 300,
+      "background_mask": false,
+      "normalization": "none"
+    },
+    "features": {
+      "set": "classic",
+      "lab_bins": 16,
+      "lbp": [
+        [
+          8,
+          1
+        ],
+        [
+          16,
+          2
+        ]
+      ],
+      "glcm_levels": 32,
+      "glcm_distances": [
+        1,
+        3
+      ]
+    },
+    "model": {
+      "type": "logreg",
+      "C_grid": [
+        0.0001,
+        0.001,
+        0.01,
+        0.1,
+        1,
+        10,
+        100,
+        1000
+      ]
+    },
+    "experiment": {
+      "variants": [
+        {
+          "name": "sem_preproc",
+          "background_mask": false,
+          "normalization": "none"
+        },
+        {
+          "name": "equalizacao_v",
+          "background_mask": false,
+          "normalization": "equalize"
+        },
+        {
+          "name": "macenko",
+          "background_mask": false,
+          "normalization": "macenko"
+        },
+        {
+          "name": "cinza",
+          "background_mask": false,
+          "normalization": "gray"
+        },
+        {
+          "name": "aulas",
+          "background_mask": false,
+          "normalization": "none",
+          "features": "course"
+        },
+        {
+          "name": "aulas_equalizacao_v",
+          "background_mask": false,
+          "normalization": "equalize",
+          "features": "course"
+        }
+      ]
+    },
+    "n_jobs": 4,
+    "paths": {
+      "manifest": "manifests/manifest.jsonl",
+      "outputs": "outputs",
+      "cache": "cache"
+    }
+  },
+  "git_commit": "db461a50c402cb9a314afb0b660236ef6069e0df",
+  "python": "3.12.3",
+  "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+  "cpu_count": 12,
+  "packages": {
+    "numpy": "2.5.3",
+    "pillow": "12.3.0",
+    "pyyaml": "6.0.3",
+    "scikit-learn": "1.9.1",
+    "scikit-image": "0.26.0",
+    "opencv-python-headless": "5.0.0.93",
+    "torch": "2.14.0+cpu",
+    "torchvision": "0.29.0+cpu",
+    "matplotlib": "3.11.2",
+    "pandas": "3.0.6",
+    "joblib": "1.6.0",
+    "scipy": "1.18.1"
+  },
+  "n_train": 9000,
+  "n_val": 2250,
+  "variants": [
+    "sem_preproc"
+  ],
+  "selected": {
+    "variant": "sem_preproc",
+    "background_mask": false,
+    "mask_method": "fixed",
+    "normalization": "none",
+    "features": "classic",
+    "model": "logreg",
+    "C": 10,
+    "f1_macro": 0.9394,
+    "balanced_accuracy": 0.9391,
+    "accuracy": 0.9391
+  }
+}

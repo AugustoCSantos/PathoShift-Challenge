@@ -1,0 +1,182 @@
+{
+  "split": "validation",
+  "model_file": "outputs/baseline/model.joblib",
+  "model": "logreg",
+  "C": 10,
+  "variant": "sem_preproc",
+  "classes": [
+    "ADI",
+    "BACK",
+    "DEB",
+    "LYM",
+    "MUC",
+    "MUS",
+    "NORM",
+    "STR",
+    "TUM"
+  ],
+  "overall": {
+    "n": 2250,
+    "f1_macro": 0.9394,
+    "balanced_accuracy": 0.9391,
+    "accuracy": 0.9391,
+    "per_class": {
+      "ADI": {
+        "precision": 0.996,
+        "recall": 0.992,
+        "f1-score": 0.994,
+        "support": 250.0
+      },
+      "BACK": {
+        "precision": 0.992,
+        "recall": 0.992,
+        "f1-score": 0.992,
+        "support": 250.0
+      },
+      "DEB": {
+        "precision": 0.9518,
+        "recall": 0.948,
+        "f1-score": 0.9499,
+        "support": 250.0
+      },
+      "LYM": {
+        "precision": 0.984,
+        "recall": 0.984,
+        "f1-score": 0.984,
+        "support": 250.0
+      },
+      "MUC": {
+        "precision": 0.9467,
+        "recall": 0.924,
+        "f1-score": 0.9352,
+        "support": 250.0
+      },
+      "MUS": {
+        "precision": 0.9664,
+        "recall": 0.92,
+        "f1-score": 0.9426,
+        "support": 250.0
+      },
+      "NORM": {
+        "precision": 0.8764,
+        "recall": 0.908,
+        "f1-score": 0.8919,
+        "support": 250.0
+      },
+      "STR": {
+        "precision": 0.8506,
+        "recall": 0.888,
+        "f1-score": 0.8689,
+        "support": 250.0
+      },
+      "TUM": {
+        "precision": 0.896,
+        "recall": 0.896,
+        "f1-score": 0.896,
+        "support": 250.0
+      }
+    },
+    "confusion_matrix": [
+      [
+        248,
+        1,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        248,
+        0,
+        0,
+        1,
+        1,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        237,
+        1,
+        1,
+        2,
+        2,
+        4,
+        3
+      ],
+      [
+        0,
+        0,
+        1,
+        246,
+        0,
+        0,
+        2,
+        0,
+        1
+      ],
+      [
+        0,
+        0,
+        1,
+        1,
+        231,
+        0,
+        7,
+        8,
+        2
+      ],
+      [
+        0,
+        0,
+        2,
+        0,
+        0,
+        230,
+        1,
+        15,
+        2
+      ],
+      [
+        0,
+        0,
+        2,
+        0,
+        7,
+        1,
+        227,
+        2,
+        11
+      ],
+      [
+        1,
+        1,
+        5,
+        0,
+        2,
+        3,
+        9,
+        222,
+        7
+      ],
+      [
+        0,
+        0,
+        1,
+        2,
+        1,
+        1,
+        11,
+        10,
+        224
+      ]
+    ],
+    "roc_auc_ovr_macro": 0.9958
+  }
+}

@@ -1,0 +1,9 @@
+variant,background_mask,mask_method,normalization,features,model,C,f1_macro,balanced_accuracy,accuracy
+sem_preproc,False,fixed,none,classic,logreg,0.0001,0.7197,0.7284,0.7284
+sem_preproc,False,fixed,none,classic,logreg,0.001,0.8303,0.8302,0.8302
+sem_preproc,False,fixed,none,classic,logreg,0.01,0.8887,0.888,0.888
+sem_preproc,False,fixed,none,classic,logreg,0.1,0.9212,0.9209,0.9209
+sem_preproc,False,fixed,none,classic,logreg,1,0.9358,0.9356,0.9356
+sem_preproc,False,fixed,none,classic,logreg,10,0.9394,0.9391,0.9391
+sem_preproc,False,fixed,none,classic,logreg,100,0.9381,0.9378,0.9378
+sem_preproc,False,fixed,none,classic,logreg,1000,0.9349,0.9347,0.9347

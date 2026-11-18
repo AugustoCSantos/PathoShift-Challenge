@@ -1,0 +1,14 @@
+{
+  "selected_on": "validation",
+  "variant": "sem_preproc",
+  "background_mask": false,
+  "mask_method": "fixed",
+  "normalization": "none",
+  "features": "classic",
+  "model": "logreg",
+  "C": 10,
+  "f1_macro": 0.9394,
+  "balanced_accuracy": 0.9391,
+  "accuracy": 0.9391,
+  "n_features": 92
+}

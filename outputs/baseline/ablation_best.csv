@@ -1,0 +1,2 @@
+variant,background_mask,mask_method,normalization,features,model,C,f1_macro,balanced_accuracy,accuracy
+sem_preproc,False,fixed,none,classic,logreg,10,0.9394,0.9391,0.9391
