@@ -1,14 +1,14 @@
 {
   "stage": "train",
-  "started_utc": "2026-11-18T14:25:39+00:00",
-  "total_seconds": 116.186,
+  "started_utc": "2026-11-20T00:13:45+00:00",
+  "total_seconds": 6.491,
   "step_seconds": {
     "sem_preproc_fit_normalizer": 0.0,
-    "sem_preproc_features": 76.916,
-    "sem_preproc_fit_grid": 33.551,
-    "refit_best": 5.712
+    "sem_preproc_features": 0.005,
+    "sem_preproc_fit_grid": 6.46,
+    "bootstrap_vs_baseline": 0.021
   },
-  "peak_memory_mb": 534.9,
+  "peak_memory_mb": 556.1,
   "seed": 42,
   "config": {
     "seed": 42,
@@ -74,10 +74,14 @@
         1,
         10,
         100,
-        1000
+        1000,
+        10000,
+        100000
       ]
     },
     "experiment": {
+      "baseline": "sem_preproc",
+      "bootstrap": 2000,
       "variants": [
         {
           "name": "sem_preproc",
@@ -120,7 +124,7 @@
       "cache": "cache"
     }
   },
-  "git_commit": "3e31d90d27777a752ef896b8e91d986537069b88",
+  "git_commit": "ef41a39d5f9975ba570db8b91386abe31f2aabc3",
   "python": "3.12.3",
   "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.39",
   "cpu_count": 12,
@@ -151,8 +155,9 @@
     "features": "classic",
     "model": "logreg",
     "C": 10,
-    "f1_macro": 0.9394,
-    "balanced_accuracy": 0.9391,
-    "accuracy": 0.9391
-  }
+    "f1_macro": 0.939,
+    "balanced_accuracy": 0.9387,
+    "accuracy": 0.9387
+  },
+  "vs_baseline": []
 }

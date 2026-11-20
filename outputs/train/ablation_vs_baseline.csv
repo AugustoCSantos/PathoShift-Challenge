@@ -1,0 +1,6 @@
+variant,baseline,delta_f1_macro,ci95_low,ci95_high,ci_excludes_zero,only_variant_right,only_baseline_right
+equalizacao_v,sem_preproc,-0.0179,-0.0287,-0.0074,True,58,98
+macenko,sem_preproc,-0.0238,-0.0357,-0.0128,True,63,116
+cinza,sem_preproc,-0.0432,-0.0543,-0.0322,True,41,138
+aulas,sem_preproc,-0.0373,-0.0496,-0.0247,True,60,143
+aulas_equalizacao_v,sem_preproc,-0.0349,-0.0469,-0.0232,True,56,134

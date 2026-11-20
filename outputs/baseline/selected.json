@@ -7,8 +7,8 @@
   "features": "classic",
   "model": "logreg",
   "C": 10,
-  "f1_macro": 0.9394,
-  "balanced_accuracy": 0.9391,
-  "accuracy": 0.9391,
+  "f1_macro": 0.939,
+  "balanced_accuracy": 0.9387,
+  "accuracy": 0.9387,
   "n_features": 92
 }

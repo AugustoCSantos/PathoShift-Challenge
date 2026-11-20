@@ -1,0 +1,234 @@
+{
+  "stage": "train",
+  "started_utc": "2026-11-20T00:14:18+00:00",
+  "total_seconds": 71.425,
+  "step_seconds": {
+    "sem_preproc_fit_normalizer": 0.0,
+    "sem_preproc_features": 0.005,
+    "sem_preproc_fit_grid": 6.4,
+    "equalizacao_v_fit_normalizer": 0.16,
+    "equalizacao_v_features": 0.009,
+    "equalizacao_v_fit_grid": 7.438,
+    "macenko_fit_normalizer": 0.801,
+    "macenko_features": 0.004,
+    "macenko_fit_grid": 7.248,
+    "cinza_fit_normalizer": 0.097,
+    "cinza_features": 0.003,
+    "cinza_fit_grid": 11.225,
+    "aulas_fit_normalizer": 0.0,
+    "aulas_features": 0.003,
+    "aulas_fit_grid": 5.308,
+    "aulas_equalizacao_v_fit_normalizer": 0.097,
+    "aulas_equalizacao_v_features": 0.003,
+    "aulas_equalizacao_v_fit_grid": 7.375,
+    "bootstrap_vs_baseline": 25.231
+  },
+  "peak_memory_mb": 587.4,
+  "seed": 42,
+  "config": {
+    "seed": 42,
+    "data": {
+      "root": "data/pathoshift_crc",
+      "classes": [
+        "ADI",
+        "BACK",
+        "DEB",
+        "LYM",
+        "MUC",
+        "MUS",
+        "NORM",
+        "STR",
+        "TUM"
+      ],
+      "image_size": [
+        224,
+        224
+      ],
+      "expected_per_class": {
+        "train": 1000,
+        "validation": 250
+      }
+    },
+    "eda": {
+      "bg_sat_max": 20,
+      "bg_val_min": 220,
+      "focus_threshold": 50.0
+    },
+    "preprocess": {
+      "resize": 1.0,
+      "normalizer_fit_images": 300,
+      "background_mask": false,
+      "normalization": "none"
+    },
+    "features": {
+      "set": "classic",
+      "lab_bins": 16,
+      "lbp": [
+        [
+          8,
+          1
+        ],
+        [
+          16,
+          2
+        ]
+      ],
+      "glcm_levels": 32,
+      "glcm_distances": [
+        1,
+        3
+      ]
+    },
+    "model": {
+      "type": "logreg",
+      "C_grid": [
+        0.0001,
+        0.001,
+        0.01,
+        0.1,
+        1,
+        10,
+        100,
+        1000,
+        10000,
+        100000
+      ]
+    },
+    "experiment": {
+      "baseline": "sem_preproc",
+      "bootstrap": 2000,
+      "variants": [
+        {
+          "name": "sem_preproc",
+          "background_mask": false,
+          "normalization": "none"
+        },
+        {
+          "name": "equalizacao_v",
+          "background_mask": false,
+          "normalization": "equalize"
+        },
+        {
+          "name": "macenko",
+          "background_mask": false,
+          "normalization": "macenko"
+        },
+        {
+          "name": "cinza",
+          "background_mask": false,
+          "normalization": "gray"
+        },
+        {
+          "name": "aulas",
+          "background_mask": false,
+          "normalization": "none",
+          "features": "course"
+        },
+        {
+          "name": "aulas_equalizacao_v",
+          "background_mask": false,
+          "normalization": "equalize",
+          "features": "course"
+        }
+      ]
+    },
+    "n_jobs": -1,
+    "paths": {
+      "manifest": "manifests/manifest.jsonl",
+      "outputs": "outputs",
+      "cache": "cache"
+    }
+  },
+  "git_commit": "ef41a39d5f9975ba570db8b91386abe31f2aabc3",
+  "python": "3.12.3",
+  "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+  "cpu_count": 12,
+  "packages": {
+    "numpy": "2.5.3",
+    "pillow": "12.3.0",
+    "pyyaml": "6.0.3",
+    "scikit-learn": "1.9.1",
+    "scikit-image": "0.26.0",
+    "opencv-python-headless": "5.0.0.93",
+    "torch": "2.14.0+cpu",
+    "torchvision": "0.29.0+cpu",
+    "matplotlib": "3.11.2",
+    "pandas": "3.0.6",
+    "joblib": "1.6.0",
+    "scipy": "1.18.1"
+  },
+  "n_train": 9000,
+  "n_val": 2250,
+  "variants": [
+    "sem_preproc",
+    "equalizacao_v",
+    "macenko",
+    "cinza",
+    "aulas",
+    "aulas_equalizacao_v"
+  ],
+  "selected": {
+    "variant": "sem_preproc",
+    "background_mask": false,
+    "mask_method": "fixed",
+    "normalization": "none",
+    "features": "classic",
+    "model": "logreg",
+    "C": 10,
+    "f1_macro": 0.939,
+    "balanced_accuracy": 0.9387,
+    "accuracy": 0.9387
+  },
+  "vs_baseline": [
+    {
+      "variant": "equalizacao_v",
+      "baseline": "sem_preproc",
+      "delta_f1_macro": -0.0179,
+      "ci95_low": -0.0287,
+      "ci95_high": -0.0074,
+      "ci_excludes_zero": true,
+      "only_variant_right": 58,
+      "only_baseline_right": 98
+    },
+    {
+      "variant": "macenko",
+      "baseline": "sem_preproc",
+      "delta_f1_macro": -0.0238,
+      "ci95_low": -0.0357,
+      "ci95_high": -0.0128,
+      "ci_excludes_zero": true,
+      "only_variant_right": 63,
+      "only_baseline_right": 116
+    },
+    {
+      "variant": "cinza",
+      "baseline": "sem_preproc",
+      "delta_f1_macro": -0.0432,
+      "ci95_low": -0.0543,
+      "ci95_high": -0.0322,
+      "ci_excludes_zero": true,
+      "only_variant_right": 41,
+      "only_baseline_right": 138
+    },
+    {
+      "variant": "aulas",
+      "baseline": "sem_preproc",
+      "delta_f1_macro": -0.0373,
+      "ci95_low": -0.0496,
+      "ci95_high": -0.0247,
+      "ci_excludes_zero": true,
+      "only_variant_right": 60,
+      "only_baseline_right": 143
+    },
+    {
+      "variant": "aulas_equalizacao_v",
+      "baseline": "sem_preproc",
+      "delta_f1_macro": -0.0349,
+      "ci95_low": -0.0469,
+      "ci95_high": -0.0232,
+      "ci_excludes_zero": true,
+      "only_variant_right": 56,
+      "only_baseline_right": 134
+    }
+  ]
+}

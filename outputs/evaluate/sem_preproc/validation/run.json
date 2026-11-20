@@ -1,14 +1,14 @@
 {
   "stage": "evaluate_validation",
-  "started_utc": "2026-11-18T14:28:04+00:00",
-  "total_seconds": 19.499,
+  "started_utc": "2026-11-20T00:13:56+00:00",
+  "total_seconds": 17.791,
   "step_seconds": {
-    "features": 16.921,
-    "predict": 0.013,
-    "official_evaluator": 0.088,
-    "figures": 2.447
+    "features": 15.362,
+    "predict": 0.026,
+    "official_evaluator": 0.227,
+    "figures": 2.152
   },
-  "peak_memory_mb": 599.5,
+  "peak_memory_mb": 598.6,
   "seed": 42,
   "config": {
     "seed": 42,
@@ -74,10 +74,14 @@
         1,
         10,
         100,
-        1000
+        1000,
+        10000,
+        100000
       ]
     },
     "experiment": {
+      "baseline": "sem_preproc",
+      "bootstrap": 2000,
       "variants": [
         {
           "name": "sem_preproc",
@@ -120,7 +124,7 @@
       "cache": "cache"
     }
   },
-  "git_commit": "3e31d90d27777a752ef896b8e91d986537069b88",
+  "git_commit": "ef41a39d5f9975ba570db8b91386abe31f2aabc3",
   "python": "3.12.3",
   "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.39",
   "cpu_count": 12,
@@ -139,11 +143,11 @@
     "scipy": "1.18.1"
   },
   "n_images": 2250,
-  "n_errors": 137,
+  "n_errors": 138,
   "model_file": "outputs/baseline/model.joblib",
-  "inference_seconds": 16.93,
+  "inference_seconds": 15.39,
   "feature_cache_used": false,
   "cpu_cores_available": 4,
   "n_jobs": 4,
-  "official_f1_macro": 0.9394
+  "official_f1_macro": 0.939
 }

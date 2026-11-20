@@ -17,9 +17,9 @@
   ],
   "overall": {
     "n": 2250,
-    "f1_macro": 0.9394,
-    "balanced_accuracy": 0.9391,
-    "accuracy": 0.9391,
+    "f1_macro": 0.939,
+    "balanced_accuracy": 0.9387,
+    "accuracy": 0.9387,
     "per_class": {
       "ADI": {
         "precision": 0.996,
@@ -34,9 +34,9 @@
         "support": 250.0
       },
       "DEB": {
-        "precision": 0.9518,
-        "recall": 0.948,
-        "f1-score": 0.9499,
+        "precision": 0.9516,
+        "recall": 0.944,
+        "f1-score": 0.9478,
         "support": 250.0
       },
       "LYM": {
@@ -58,9 +58,9 @@
         "support": 250.0
       },
       "NORM": {
-        "precision": 0.8764,
-        "recall": 0.908,
-        "f1-score": 0.8919,
+        "precision": 0.876,
+        "recall": 0.904,
+        "f1-score": 0.8898,
         "support": 250.0
       },
       "STR": {
@@ -70,9 +70,9 @@
         "support": 250.0
       },
       "TUM": {
-        "precision": 0.896,
-        "recall": 0.896,
-        "f1-score": 0.896,
+        "precision": 0.8929,
+        "recall": 0.9,
+        "f1-score": 0.8964,
         "support": 250.0
       }
     },
@@ -102,12 +102,12 @@
       [
         0,
         0,
-        237,
+        236,
         1,
         1,
         2,
         2,
-        4,
+        5,
         3
       ],
       [
@@ -150,9 +150,9 @@
         0,
         7,
         1,
-        227,
+        226,
         2,
-        11
+        12
       ],
       [
         1,
@@ -173,8 +173,8 @@
         1,
         1,
         11,
-        10,
-        224
+        9,
+        225
       ]
     ],
     "roc_auc_ovr_macro": 0.9958
