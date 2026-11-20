@@ -31,13 +31,24 @@ preprocess:
   normalization: none # none | equalize | macenko | reinhard | stretch | gray
 
 features:
-  # "classic" (LAB + LBP + GLCM, baseline da etapa inicial) ou "course"
+  # "classic" (LAB + LBP + GLCM, baseline da etapa inicial), "course"
   # (atributos das aulas: HSV, LoG, Sobel, FFT, núcleos por Otsu + morfologia)
+  # ou "cnn" (512 atributos de uma ResNet-18 do ImageNet congelada; cnn.py)
   set: classic
   lab_bins: 16 # bins por canal no histograma LAB
   lbp: [[8, 1], [16, 2]] # pares (pontos P, raio R) do LBP uniforme
   glcm_levels: 32
   glcm_distances: [1, 3]
+
+# Aumentação de TREINO (augment.py), usada pelas variantes com augment: true.
+# Faixas fixadas antes de qualquer leitura do robustness.csv e sem os parâmetros
+# dele (brilho 0,15 e contraste 1,20 ficam fora); sem desfoque, ruído nem JPEG.
+augment:
+  copies: 2 # cópias aumentadas por imagem de treino (além do original)
+  hed_alpha: 0.05 # jitter HED (Tellez et al., 2018): fator U(1-a, 1+a) por canal
+  hed_beta: 0.01 # ... e deslocamento U(-b, b) na densidade óptica
+  brightness: 0.08 # brilho somado: U(-0,08, 0,08) x 255
+  contrast: 0.10 # contraste em torno da média: U(0,90, 1,10)
 
 model:
   type: logreg # logreg | svm
@@ -45,7 +56,7 @@ model:
   # 100000 na etapa 3 (equalizacao_v e aulas_equalizacao_v caíram na borda, C=1000)
   C_grid: [0.0001, 0.001, 0.01, 0.1, 1, 10, 100, 1000, 10000, 100000]
 
-# Variantes comparadas SÓ na validação (etapa 3 do roteiro; lista final a definir)
+# Variantes comparadas SÓ na validação (etapa 3 do roteiro)
 experiment:
   baseline: sem_preproc # referência das diferenças de F1
   bootstrap: 2000 # reamostragens do IC 95% (pareado, na validação)
@@ -56,6 +67,13 @@ experiment:
     - { name: cinza, background_mask: false, normalization: gray } # controle: peso da cor
     - { name: aulas, background_mask: false, normalization: none, features: course }
     - { name: aulas_equalizacao_v, background_mask: false, normalization: equalize, features: course }
+    # Aumentação de cor no treino (alternativa à normalização; §6 do enunciado)
+    - { name: aumentacao, background_mask: false, normalization: none, augment: true }
+    # Comparação extra: CNN pré-treinada congelada como extratora (declarada no relatório)
+    - { name: cnn, background_mask: false, normalization: none, features: cnn }
+    - { name: cnn_equalizacao_v, background_mask: false, normalization: equalize, features: cnn }
+    - { name: cnn_macenko, background_mask: false, normalization: macenko, features: cnn }
+    - { name: cnn_aumentacao, background_mask: false, normalization: none, features: cnn, augment: true }
 
 # Processos paralelos (-1 = todos os núcleos; o limite do enunciado é medido com 4)
 n_jobs: -1

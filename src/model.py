@@ -17,6 +17,9 @@ quando a máscara está ativa:
     núcleos    Otsu no canal R (aula 06) + abertura e extração de borda (aula 07):
                densidade, fração de área, área e circularidade dos núcleos
 
+"cnn" (comparação extra, cnn.py): 512 atributos de uma ResNet-18 do ImageNet
+congelada, extraídos em lote.
+
 Classificador: padronização (ajustada só no treino) + regressão logística ou
 SVM RBF, ambos com class_weight="balanced" por causa do desbalanceamento.
 """
@@ -46,6 +49,9 @@ NUCLEI_FEATURES = ["density_per_10k_px", "area_fraction", "area_mean", "area_std
 
 
 def feature_names(fcfg: dict) -> list[str]:
+    if fcfg.get("set", "classic") == "cnn":
+        from cnn import N_FEATURES
+        return [f"cnn_resnet18_{i:03d}" for i in range(N_FEATURES)]
     if fcfg.get("set", "classic") == "course":
         names = [f"hsv_H_bin{i:02d}" for i in range(HSV_BINS)]
         names += [f"hsv_S_bin{i:02d}" for i in range(HSV_BINS)]
@@ -174,6 +180,8 @@ def _course_features(rgb, mask):
 
 
 def extract_features(rgb: np.ndarray, mask: np.ndarray, fcfg: dict) -> np.ndarray:
+    if fcfg.get("set", "classic") == "cnn":
+        raise ValueError("atributos da CNN são extraídos em lote (train.compute_features -> cnn.py)")
     if fcfg.get("set", "classic") == "course":
         return np.nan_to_num(_course_features(rgb, mask)).astype(np.float32)
     gray = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY)

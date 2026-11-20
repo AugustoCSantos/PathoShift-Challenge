@@ -4,8 +4,8 @@ Uso:
     python src/train.py --variants sem_preproc --out outputs/baseline   # etapa 2: só o baseline
     python src/train.py                                                   # etapa 3: todas as variantes
 
-Para cada variante de pré-processamento (config: experiment.variants, ou só as
-de --variants) e cada C (config: model.C_grid), treina no TREINO e mede na
+Para cada variante (config: experiment.variants, ou só as de --variants; uma
+variante escolhe pré-processamento, conjunto de atributos e aumentação de treino) e cada C (config: model.C_grid), treina no TREINO e mede na
 VALIDAÇÃO. A melhor combinação (F1 macro na validação; empate -> acurácia
 balanceada; depois menor C) é salva. O robustness.csv não é lido aqui.
 
@@ -36,6 +36,8 @@ from joblib import Parallel, delayed
 from sklearn.metrics import accuracy_score, balanced_accuracy_score, f1_score
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from augment import augmented_records  # noqa: E402
+from cnn import cnn_features  # noqa: E402
 from model import build_classifier, extract_features, feature_names  # noqa: E402
 from preprocess import fit_normalizer, normalizer_from_dict, preprocess_image  # noqa: E402
 from utils import RunLog, deterministic_blas, load_config, set_seed  # noqa: E402
@@ -49,7 +51,7 @@ def read_manifest(path) -> list[dict]:
 def code_hash() -> str:
     """Hash do código que gera os atributos (entra na chave do cache)."""
     h = hashlib.sha1()
-    for name in ("model.py", "preprocess.py", "perturb.py"):
+    for name in ("model.py", "preprocess.py", "perturb.py", "augment.py", "cnn.py"):
         h.update((Path(__file__).resolve().parent / name).read_bytes())
     return h.hexdigest()[:12]
 
@@ -72,6 +74,18 @@ def _one(record, variant, norm_dict, cfg):
     return extract_features(rgb, mask, cfg["features"])
 
 
+def _rgb(record, variant, norm_dict, cfg):
+    """Só o pré-processamento (para a CNN, que extrai os atributos em lote)."""
+    return preprocess_image(record, variant, normalizer_from_dict(norm_dict), cfg)[0]
+
+
+def train_records(train: list[dict], variant: dict, cfg: dict) -> list[dict]:
+    """Treino da variante: os originais + as cópias aumentadas, se a variante usar."""
+    if not variant.get("augment"):
+        return train
+    return train + augmented_records(train, cfg["augment"], cfg["seed"])
+
+
 def compute_features(records, variant, norm_dict, cfg, tag: str, use_cache: bool = True) -> np.ndarray:
     """Atributos de uma lista de imagens, com cache em disco.
 
@@ -81,6 +95,8 @@ def compute_features(records, variant, norm_dict, cfg, tag: str, use_cache: bool
     """
     key_src = json.dumps({
         "variant": {k: variant.get(k) for k in ("background_mask", "mask_method", "normalization")},
+        # Parâmetros da aumentação só entram quando há cópias aumentadas na lista
+        "augment": ([cfg["augment"], cfg["seed"]] if any(r.get("augment") for r in records) else None),
         "normalizer": norm_dict, "features": cfg["features"],
         "resize": cfg["preprocess"]["resize"],
         "bg": [cfg["eda"]["bg_sat_max"], cfg["eda"]["bg_val_min"]],
@@ -91,9 +107,18 @@ def compute_features(records, variant, norm_dict, cfg, tag: str, use_cache: bool
     cache = Path(cfg["paths"].get("cache", "cache")) / f"feat_{tag}_{key}.npy"
     if use_cache and cache.exists():
         return np.load(cache)
-    X = Parallel(n_jobs=cfg.get("n_jobs", -1))(
-        delayed(_one)(r, variant, norm_dict, cfg) for r in records)
-    X = np.vstack(X)
+    if cfg["features"].get("set") == "cnn":
+        # Pré-processamento em paralelo, em blocos; a rede roda em lote em seguida
+        blocks, step = [], 512
+        for i in range(0, len(records), step):
+            rgbs = Parallel(n_jobs=cfg.get("n_jobs", -1))(
+                delayed(_rgb)(r, variant, norm_dict, cfg) for r in records[i:i + step])
+            blocks.append(cnn_features(rgbs, n_jobs=cfg.get("n_jobs", -1)))
+        X = np.vstack(blocks)
+    else:
+        X = Parallel(n_jobs=cfg.get("n_jobs", -1))(
+            delayed(_one)(r, variant, norm_dict, cfg) for r in records)
+        X = np.vstack(X)
     cache.parent.mkdir(parents=True, exist_ok=True)
     np.save(cache, X)
     return X
@@ -135,7 +160,6 @@ def main():
     # Ordem das classes do config (a mesma de tabelas e figuras)
     classes = list(cfg["data"]["classes"])
     assert {r["label"] for r in train + val} == set(classes), "classes do manifesto != config"
-    y_tr = np.array([classes.index(r["label"]) for r in train])
     y_va = np.array([classes.index(r["label"]) for r in val])
     model_type = cfg["model"]["type"]
     print(f"Treino: {len(train)} imagens | Validação: {len(val)} | classes: {classes}")
@@ -154,12 +178,14 @@ def main():
             norm_dict = None if method == "none" else fit_normalizer(method, train, cfg, rng).to_dict()
             norms[name] = norm_dict
         with run.step(f"{name}_features"):
-            X_tr = compute_features(train, variant, norm_dict, vcfg, "train")
+            tr_v = train_records(train, variant, cfg)
+            y_tr_v = np.array([classes.index(r["label"]) for r in tr_v])
+            X_tr = compute_features(tr_v, variant, norm_dict, vcfg, "train")
             X_va = compute_features(val, variant, norm_dict, vcfg, "val")
         with run.step(f"{name}_fit_grid"):
             for C in cfg["model"]["C_grid"]:
                 with deterministic_blas():
-                    pipe = build_classifier(model_type, C, cfg["seed"]).fit(X_tr, y_tr)
+                    pipe = build_classifier(model_type, C, cfg["seed"]).fit(X_tr, y_tr_v)
                     # Mesma regra de decisão do evaluate.py (no SVM, predict() e
                     # argmax(predict_proba) podem discordar).
                     pred = pipe.predict_proba(X_va).argmax(axis=1)
@@ -167,6 +193,7 @@ def main():
                 row = {"variant": name, "background_mask": variant.get("background_mask"),
                        "mask_method": variant.get("mask_method", "fixed"),
                        "normalization": method, "features": vcfg["features"]["set"],
+                       "augment": bool(variant.get("augment")), "n_train_rows": len(tr_v),
                        "model": model_type, "C": C, **m}
                 rows.append(row)
                 if name not in best_of or key(row) > key(best_of[name][0]):
@@ -185,6 +212,7 @@ def main():
             "pipeline": pipe, "classes": classes, "variant": v,
             "normalizer": norms[v["name"]], "features": vcfg["features"],
             "preprocess": preprocess_params(cfg),
+            "augment": cfg["augment"] if v.get("augment") else None,  # só registro: não age na inferência
             "feature_names": feature_names(vcfg["features"]), "model_type": model_type, "C": row["C"],
         }, models_dir / f"{v['name']}.joblib")
 

@@ -23,6 +23,7 @@ import cv2
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from augment import apply_augmentation  # noqa: E402
 from perturb import load_record_rgb  # noqa: E402
 from utils import RunLog, load_config, set_seed  # noqa: E402
 
@@ -314,9 +315,14 @@ def preprocess_image(record: dict, variant: dict, normalizer, cfg: dict):
 
     A leitura passa por perturb.load_record_rgb: o pré-processamento vem
     DEPOIS da perturbação, como aconteceria com uma imagem degradada de verdade.
+    Nas cópias aumentadas do treino, a aumentação também vem antes da
+    normalização (a normalização faz parte do modelo; a aumentação, não).
     Devolve (rgb, mask). Sem máscara de fundo, a máscara cobre a imagem toda.
     """
     rgb = load_record_rgb(record, cfg["preprocess"]["resize"])
+    if record.get("augment"):  # cópia aumentada de uma imagem de treino (augment.py)
+        assert record["split"] == "train", "aumentação só no treino"
+        rgb = apply_augmentation(rgb, record["augment"])
     mask = tissue_mask(rgb, cfg["eda"]["bg_sat_max"], cfg["eda"]["bg_val_min"],
                        method=variant.get("mask_method", "fixed"))
     if normalizer is not None:

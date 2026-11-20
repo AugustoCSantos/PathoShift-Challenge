@@ -45,7 +45,9 @@ O avaliador oficial (`data/pathoshift_crc/evaluate_pathoshift_crc.mjs`) precisa 
 │   ├── perturb.py       # perturbações do robustness.csv, aplicadas em memória
 │   ├── eda.py           # análise exploratória (treino e validação)
 │   ├── preprocess.py    # normalizações de cor e equalização
-│   ├── model.py         # atributos (LAB+LBP+GLCM ou das aulas) + classificador
+│   ├── augment.py       # aumentação de treino (geometria, jitter HED, brilho/contraste)
+│   ├── cnn.py           # atributos de uma ResNet-18 do ImageNet congelada
+│   ├── model.py         # atributos (LAB+LBP+GLCM, das aulas ou CNN) + classificador
 │   ├── train.py         # ablação na validação
 │   ├── evaluate.py      # métricas, matriz de confusão, exemplos de erro
 │   └── utils.py         # seed, config, registro de execução (run.json)
@@ -78,7 +80,16 @@ O `evaluate.py` grava `predictions_validation.csv` no formato do enunciado (`ima
 
 O `robustness.csv` só é avaliado com `--split robustness --final`, depois que a configuração estiver travada; cada rodada fica em `outputs/evaluate/robustness_runs.log`.
 
-_Ablação e avaliação de robustez: etapas 3–4 do roteiro._
+Ablação (etapa 3), só na validação. Treina todas as variantes de `config.yaml` (pré-processamentos, atributos das aulas, aumentação de treino e CNN), salva um modelo por variante e compara cada uma com o baseline (IC 95% por bootstrap pareado):
+
+```bash
+python src/augment.py   # figura de exemplos da aumentação -> outputs/augment/
+python src/train.py     # -> outputs/train/ (ablation*.csv, selected.json, models/)
+```
+
+As variantes `cnn*` usam a ResNet-18 do torchvision com pesos do ImageNet (`resnet18-f37072fd.pth`, 45 MB), baixados automaticamente na primeira execução para `~/.cache/torch/hub/checkpoints/`. A rede fica congelada (sem fine-tuning) e roda em CPU. O treino e a predição da regressão logística rodam em 1 thread, para o resultado não depender do número de núcleos.
+
+_Avaliação de robustez: etapa 4 do roteiro._
 
 ### Resultado do baseline (validação)
 
