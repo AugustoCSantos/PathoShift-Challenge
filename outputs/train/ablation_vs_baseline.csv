@@ -4,3 +4,8 @@ macenko,sem_preproc,-0.0238,-0.0357,-0.0128,True,63,116
 cinza,sem_preproc,-0.0432,-0.0543,-0.0322,True,41,138
 aulas,sem_preproc,-0.0373,-0.0496,-0.0247,True,60,143
 aulas_equalizacao_v,sem_preproc,-0.0349,-0.0469,-0.0232,True,56,134
+aumentacao,sem_preproc,-0.0239,-0.0336,-0.0144,True,35,89
+cnn,sem_preproc,0.0047,-0.0065,0.0158,False,92,81
+cnn_equalizacao_v,sem_preproc,-0.0037,-0.0154,0.0086,False,92,100
+cnn_macenko,sem_preproc,-0.0092,-0.0217,0.0027,False,90,110
+cnn_aumentacao,sem_preproc,0.0096,-0.0011,0.021,False,96,74

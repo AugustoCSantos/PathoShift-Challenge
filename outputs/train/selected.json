@@ -1,14 +1,16 @@
 {
   "selected_on": "validation",
-  "variant": "sem_preproc",
+  "variant": "cnn_aumentacao",
   "background_mask": false,
   "mask_method": "fixed",
   "normalization": "none",
-  "features": "classic",
+  "features": "cnn",
+  "augment": true,
+  "n_train_rows": 27000,
   "model": "logreg",
-  "C": 10,
-  "f1_macro": 0.939,
-  "balanced_accuracy": 0.9387,
-  "accuracy": 0.9387,
-  "n_features": 92
+  "C": 0.01,
+  "f1_macro": 0.9486,
+  "balanced_accuracy": 0.9484,
+  "accuracy": 0.9484,
+  "n_features": 512
 }
