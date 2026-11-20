@@ -66,7 +66,7 @@ def treinar(cfg: list[str], jobs: list[str], variants: list[str] | None) -> Path
     """Sem --variants: ablação completa em outputs/train/. Com --variants: em
     outputs/train_parcial/, para não sobrescrever a ablação completa."""
     out = PARTIAL if variants else FULL
-    run("train.py", *cfg, *jobs, "--out", str(out), *(["--variants", *variants] if variants else []))
+    run("train.py", *cfg, *jobs, "--out", str(out.relative_to(ROOT)), *(["--variants", *variants] if variants else []))
     return out
 
 
@@ -75,7 +75,8 @@ def avaliar(cfg, jobs, variants, split: str, final: bool, no_cache: bool, models
         model = models / "models" / f"{v}.joblib"
         if not model.exists():
             raise SystemExit(f"Modelo {model} não existe: rode antes `python run.py treinar --variants {v}`.")
-        run("evaluate.py", *cfg, *jobs, "--model", str(model), "--split", split,
+        # Caminho relativo à raiz: é o que fica gravado em metrics.json e run.json
+        run("evaluate.py", *cfg, *jobs, "--model", str(model.relative_to(ROOT)), "--split", split,
             *(["--final"] if final else []), *(["--no-cache"] if no_cache else []))
 
 
