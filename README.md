@@ -35,6 +35,8 @@ O avaliador oficial (`data/pathoshift_crc/evaluate_pathoshift_crc.mjs`) precisa 
 
 > Desenvolvido para rodar em **CPU** (sem GPU). O PyTorch instalado é a versão `+cpu`.
 
+Espaço em disco medido num clone limpo: `venv` com 1,5 GB, pesos da ResNet-18 com 45 MB (baixados na primeira execução para `~/.cache/torch`) e imagens do pacote com 1,6 GB.
+
 ## Estrutura do projeto
 
 ```
@@ -49,7 +51,9 @@ O avaliador oficial (`data/pathoshift_crc/evaluate_pathoshift_crc.mjs`) precisa 
 │   ├── cnn.py           # atributos de uma ResNet-18 do ImageNet congelada
 │   ├── model.py         # atributos (LAB+LBP+GLCM, das aulas ou CNN) + classificador
 │   ├── train.py         # ablação na validação
-│   ├── evaluate.py      # métricas, matriz de confusão, exemplos de erro
+│   ├── evaluate.py      # métricas, matriz de confusão, CSV de predições
+│   ├── summarize.py     # etapa 4: F1 limpo x perturbado e queda, com IC 95%
+│   ├── error_examples.py # etapa 5: figuras de acertos e falhas
 │   └── utils.py         # seed, config, registro de execução (run.json)
 ├── run.py               # ponto de entrada único (inferencia, rapido, completo, ...)
 ├── config.yaml          # seed, caminhos, pré-processamento, atributos, variantes
@@ -71,6 +75,10 @@ Um ponto de entrada único, da raiz do projeto e com o venv ativo:
 | `python run.py completo` | dados, figuras, ablação das 11 variantes e avaliação de todas | ~45 min |
 | `python run.py treinar --variants cnn aumentacao` | treina só as variantes escolhidas (em `outputs/train_parcial/`) | varia |
 | `python run.py avaliar --variants cnn` | avalia modelos já treinados | varia |
+| `python run.py erros` | figuras de acertos e falhas na validação (baseline × proposta) | ~10 s |
+| `python run.py robustez --final` | **etapa 4, rodada única**: avalia no `robustness.csv` os modelos de `experiment.robustness_models`, gera as tabelas de queda (`src/summarize.py`) e as figuras de erro | ~5–8 min |
+
+O modo `robustez` só roda com a lista de modelos commitada: ele recusa lista vazia e código ou config com alterações pendentes.
 
 `--minimo` prende a execução a 4 núcleos, como o ambiente mínimo do enunciado (§11.4; só no Linux). Exemplo: `python run.py inferencia --minimo --variants sem_preproc equalizacao_v cnn`. O `robustness.csv` só é lido com `--split robustness --final`.
 

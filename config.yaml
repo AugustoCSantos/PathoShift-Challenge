@@ -60,6 +60,10 @@ model:
 experiment:
   baseline: sem_preproc # referência das diferenças de F1
   bootstrap: 2000 # reamostragens do IC 95% (pareado, na validação)
+  # Etapa 4: modelos avaliados UMA vez no robustness.csv (python run.py robustez --final).
+  # A lista é decidida pelo grupo e commitada ANTES da rodada; o run.py recusa lista
+  # vazia ou config com alterações pendentes.
+  robustness_models: []
   variants:
     - { name: sem_preproc, background_mask: false, normalization: none } # baseline
     - { name: equalizacao_v, background_mask: false, normalization: equalize } # proposta

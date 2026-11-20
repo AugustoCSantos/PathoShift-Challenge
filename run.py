@@ -7,6 +7,8 @@ Uso (da raiz do projeto, com o venv ativo):
     python run.py completo                   # tudo, com a ablação das 11 variantes (~45 min)
     python run.py treinar --variants cnn     # só as variantes escolhidas (-> outputs/train_parcial/)
     python run.py avaliar --variants sem_preproc equalizacao_v
+    python run.py erros                      # figuras de acertos e falhas na validação (etapa 5)
+    python run.py robustez --final           # etapa 4: rodada única, lista travada no config
 
 Opções comuns:
     --variants V [V ...]   variantes de config.yaml (padrão depende do modo)
@@ -83,7 +85,8 @@ def avaliar(cfg, jobs, variants, split: str, final: bool, no_cache: bool, models
 def main() -> None:
     ap = argparse.ArgumentParser(description="Pipeline PathoShift-CRC",
                                  formatter_class=argparse.RawDescriptionHelpFormatter, epilog=__doc__)
-    ap.add_argument("modo", choices=["inferencia", "rapido", "completo", "dados", "treinar", "avaliar"])
+    ap.add_argument("modo", choices=["inferencia", "rapido", "completo", "dados", "treinar", "avaliar",
+                                     "erros", "robustez"])
     ap.add_argument("--variants", nargs="+", help="variantes de config.yaml")
     ap.add_argument("--split", choices=["validation", "robustness"], default="validation",
                     help="manifesto avaliado (modos inferencia e avaliar)")
@@ -126,7 +129,40 @@ def main() -> None:
         names = a.variants or [v["name"] for v in yaml.safe_load(open(ROOT / a.config))["experiment"]["variants"]]
         avaliar(cfg, jobs, names, "validation", False, no_cache=False)
 
+    elif a.modo == "erros":
+        # Acertos e falhas na validação (etapa 5); os dois primeiros modelos são comparados entre si
+        run("error_examples.py", *cfg, "--models", *(a.variants or [BASELINE, PROPOSTA]))
+    elif a.modo == "robustez":
+        robustez(a, cfg, jobs)
+
     print(f"\nPronto: {a.modo} em {(time.perf_counter() - t0) / 60:.1f} min. Saídas em outputs/.")
+
+
+def robustez(a, cfg: list[str], jobs: list[str]) -> None:
+    """Etapa 4: a rodada única no robustness.csv, só com a lista travada no config.
+
+    Exige --final, uma lista não vazia em experiment.robustness_models e o código
+    e o config commitados (sem alterações pendentes), para que a lista avaliada
+    seja a que está no histórico ANTES de qualquer resultado de robustez.
+    """
+    import yaml
+    sys.path.insert(0, str(SRC))
+    from utils import git_commit
+
+    if not a.final:
+        raise SystemExit("A rodada de robustez é a avaliação final: rode com --final.")
+    if a.variants:
+        raise SystemExit("No modo robustez a lista vem de experiment.robustness_models (config), não de --variants.")
+    models = yaml.safe_load(open(ROOT / a.config))["experiment"].get("robustness_models") or []
+    if not models:
+        raise SystemExit("experiment.robustness_models está vazio: o grupo precisa decidir a lista e commitá-la.")
+    commit = git_commit()
+    if commit is None or commit.endswith("-dirty"):
+        raise SystemExit("Há alterações não commitadas em código ou config: commite a lista antes de rodar.")
+    print(f"Rodada única de robustez no commit {commit[:7]}: {', '.join(models)}")
+    avaliar(cfg, jobs, models, "robustness", True, no_cache=True)
+    run("summarize.py", *cfg, "--models", *models)
+    run("error_examples.py", *cfg, "--models", *models, "--split", "robustness")
 
 
 if __name__ == "__main__":
