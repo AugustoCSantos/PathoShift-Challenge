@@ -242,7 +242,7 @@ def main():
         w.writerows(summary)
 
     run.extra.update({
-        "package_root": str(root),
+        "package_root": cfg["data"]["root"],  # como no config (relativo), sem o caminho da máquina
         "official_manifests_sha256": {p.name: sha256(p) for p in sorted(mdir.glob("*.csv"))},
         "n_images": len(records), "n_robustness_rows": len(robust),
         "checks": checks, "n_problems": {k: len(v) for k, v in problems.items()},
