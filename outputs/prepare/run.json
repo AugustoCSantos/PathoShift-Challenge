@@ -1,13 +1,13 @@
 {
   "stage": "prepare",
-  "started_utc": "2026-11-18T14:24:35+00:00",
-  "total_seconds": 23.871,
+  "started_utc": "2026-11-20T01:41:30+00:00",
+  "total_seconds": 21.328,
   "step_seconds": {
-    "read_manifests": 0.119,
-    "validate_images": 23.5,
-    "robustness_manifest": 0.155
+    "read_manifests": 0.223,
+    "validate_images": 20.846,
+    "robustness_manifest": 0.168
   },
-  "peak_memory_mb": 417.8,
+  "peak_memory_mb": 347.0,
   "seed": 42,
   "config": {
     "seed": 42,
@@ -63,6 +63,13 @@
         3
       ]
     },
+    "augment": {
+      "copies": 2,
+      "hed_alpha": 0.05,
+      "hed_beta": 0.01,
+      "brightness": 0.08,
+      "contrast": 0.1
+    },
     "model": {
       "type": "logreg",
       "C_grid": [
@@ -73,10 +80,14 @@
         1,
         10,
         100,
-        1000
+        1000,
+        10000,
+        100000
       ]
     },
     "experiment": {
+      "baseline": "sem_preproc",
+      "bootstrap": 2000,
       "variants": [
         {
           "name": "sem_preproc",
@@ -109,6 +120,37 @@
           "background_mask": false,
           "normalization": "equalize",
           "features": "course"
+        },
+        {
+          "name": "aumentacao",
+          "background_mask": false,
+          "normalization": "none",
+          "augment": true
+        },
+        {
+          "name": "cnn",
+          "background_mask": false,
+          "normalization": "none",
+          "features": "cnn"
+        },
+        {
+          "name": "cnn_equalizacao_v",
+          "background_mask": false,
+          "normalization": "equalize",
+          "features": "cnn"
+        },
+        {
+          "name": "cnn_macenko",
+          "background_mask": false,
+          "normalization": "macenko",
+          "features": "cnn"
+        },
+        {
+          "name": "cnn_aumentacao",
+          "background_mask": false,
+          "normalization": "none",
+          "features": "cnn",
+          "augment": true
         }
       ]
     },
@@ -119,7 +161,7 @@
       "cache": "cache"
     }
   },
-  "git_commit": "3e31d90d27777a752ef896b8e91d986537069b88",
+  "git_commit": "f5eb6726df6f774a24cfb622f8cf74e9d6107ee6",
   "python": "3.12.3",
   "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.39",
   "cpu_count": 12,
@@ -137,7 +179,7 @@
     "joblib": "1.6.0",
     "scipy": "1.18.1"
   },
-  "package_root": "/home/augusto/PathoShift-Challenge/data/pathoshift_crc",
+  "package_root": "data/pathoshift_crc",
   "official_manifests_sha256": {
     "labels.csv": "f8e4952b7342ee69dbbfe111ed9bb6d474991a1fc6f1d36c9076a6be6542e93b",
     "robustness.csv": "29bb8b6fcb366bdd03de4814d628012b995de5d16fae8c54f9ca62992d83e357",
