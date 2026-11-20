@@ -38,7 +38,7 @@ from sklearn.metrics import accuracy_score, balanced_accuracy_score, f1_score
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from model import build_classifier, extract_features, feature_names  # noqa: E402
 from preprocess import fit_normalizer, normalizer_from_dict, preprocess_image  # noqa: E402
-from utils import RunLog, load_config, set_seed  # noqa: E402
+from utils import RunLog, deterministic_blas, load_config, set_seed  # noqa: E402
 
 
 def read_manifest(path) -> list[dict]:
@@ -158,10 +158,11 @@ def main():
             X_va = compute_features(val, variant, norm_dict, vcfg, "val")
         with run.step(f"{name}_fit_grid"):
             for C in cfg["model"]["C_grid"]:
-                pipe = build_classifier(model_type, C, cfg["seed"]).fit(X_tr, y_tr)
-                # Mesma regra de decisão do evaluate.py (no SVM, predict() e
-                # argmax(predict_proba) podem discordar).
-                pred = pipe.predict_proba(X_va).argmax(axis=1)
+                with deterministic_blas():
+                    pipe = build_classifier(model_type, C, cfg["seed"]).fit(X_tr, y_tr)
+                    # Mesma regra de decisão do evaluate.py (no SVM, predict() e
+                    # argmax(predict_proba) podem discordar).
+                    pred = pipe.predict_proba(X_va).argmax(axis=1)
                 m = val_metrics(y_va, pred)
                 row = {"variant": name, "background_mask": variant.get("background_mask"),
                        "mask_method": variant.get("mask_method", "fixed"),

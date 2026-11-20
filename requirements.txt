@@ -12,5 +12,6 @@ matplotlib==3.11.2
 scikit-learn==1.9.1
 scikit-image==0.26.0
 joblib==1.6.0
+threadpoolctl==3.7.0
 torch==2.14.0+cpu
 torchvision==0.29.0+cpu

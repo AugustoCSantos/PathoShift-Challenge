@@ -15,6 +15,7 @@ from pathlib import Path
 
 import numpy as np
 import yaml
+from threadpoolctl import threadpool_limits
 
 try:
     import resource  # só Linux/macOS
@@ -47,6 +48,19 @@ def set_seed(seed: int) -> None:
         torch.use_deterministic_algorithms(True, warn_only=True)
     except ImportError:
         pass
+
+
+def deterministic_blas():
+    """Contexto com a álgebra linear (OpenBLAS/OpenMP) em 1 thread.
+
+    Com vários threads a ordem das somas muda e o lbfgs da regressão logística
+    converge para pesos ligeiramente diferentes: com os mesmos atributos e C=10,
+    o F1 macro na validação deu 0,9390 (1 thread), 0,9394 (4) e 0,9403 (12).
+    Treino e predição do classificador rodam sempre aqui dentro, para o
+    resultado não depender do número de núcleos. A extração de atributos
+    continua paralela.
+    """
+    return threadpool_limits(limits=1)
 
 
 def package_versions() -> dict:

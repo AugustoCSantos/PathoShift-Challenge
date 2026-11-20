@@ -49,7 +49,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from perturb import load_record_rgb  # noqa: E402
 from train import compute_features, preprocess_params, read_manifest  # noqa: E402
-from utils import RunLog, git_commit, load_config, set_seed  # noqa: E402
+from utils import RunLog, deterministic_blas, git_commit, load_config, set_seed  # noqa: E402
 
 OFFICIAL_MANIFEST = {"validation": "validation.csv", "robustness": "robustness.csv"}
 EVALUATOR = "evaluate_pathoshift_crc.mjs"
@@ -191,7 +191,8 @@ def main():
         X = compute_features(records, bundle["variant"], bundle["normalizer"], cfg_feat, args.split,
                              use_cache=not args.no_cache)
     with run.step("predict"):
-        proba = bundle["pipeline"].predict_proba(X)
+        with deterministic_blas():
+            proba = bundle["pipeline"].predict_proba(X)
         pred = proba.argmax(axis=1)
         conf = proba[np.arange(len(pred)), pred]
     inference_s = time.perf_counter() - t0

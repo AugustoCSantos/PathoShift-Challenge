@@ -41,8 +41,9 @@ features:
 
 model:
   type: logreg # logreg | svm
-  # Estendida até 1000 porque na etapa 2 o melhor C do baseline caiu na borda (C=10)
-  C_grid: [0.0001, 0.001, 0.01, 0.1, 1, 10, 100, 1000]
+  # Estendida até 1000 na etapa 2 (o ótimo do baseline caiu na borda, C=10) e até
+  # 100000 na etapa 3 (equalizacao_v e aulas_equalizacao_v caíram na borda, C=1000)
+  C_grid: [0.0001, 0.001, 0.01, 0.1, 1, 10, 100, 1000, 10000, 100000]
 
 # Variantes comparadas SÓ na validação (etapa 3 do roteiro; lista final a definir)
 experiment:
