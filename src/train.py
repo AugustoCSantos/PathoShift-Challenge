@@ -12,8 +12,11 @@ balanceada; depois menor C) é salva. O robustness.csv não é lido aqui.
 Saídas em --out (padrão outputs/train/):
     ablation.csv         todas as combinações variante x C (validação)
     ablation_best.csv    melhor C de cada variante  -> Tabela A do relatório
+    ablation_per_class.csv  F1 por classe de cada variante (melhor C)
+    ablation_vs_baseline.csv  diferença de F1 macro para o baseline, IC 95% (bootstrap)
     selected.json        variante, C e métricas da escolha final
-    model.joblib         modelo + parâmetros do pré-processamento (não versionado)
+    models/<variante>.joblib  modelo de cada variante no melhor C (não versionado)
+    model.joblib         cópia do modelo escolhido (não versionado)
     run.json
 Atributos ficam em cache/ para não serem recalculados.
 """
@@ -23,6 +26,7 @@ import argparse
 import csv
 import hashlib
 import json
+import shutil
 import sys
 from pathlib import Path
 
@@ -138,6 +142,8 @@ def main():
 
     run = RunLog("train", cfg)
     rows, norms = [], {}
+    best_of = {}  # variante -> melhor combinação (linha, pipeline, predições na validação)
+    key = lambda r: (r["f1_macro"], r["balanced_accuracy"], -r["C"])  # noqa: E731
     for variant in variants:
         name = variant["name"]
         method = variant.get("normalization", "none")
@@ -155,52 +161,99 @@ def main():
                 pipe = build_classifier(model_type, C, cfg["seed"]).fit(X_tr, y_tr)
                 # Mesma regra de decisão do evaluate.py (no SVM, predict() e
                 # argmax(predict_proba) podem discordar).
-                m = val_metrics(y_va, pipe.predict_proba(X_va).argmax(axis=1))
-                rows.append({"variant": name, "background_mask": variant.get("background_mask"),
-                             "mask_method": variant.get("mask_method", "fixed"),
-                             "normalization": method, "features": vcfg["features"]["set"],
-                             "model": model_type, "C": C, **m})
+                pred = pipe.predict_proba(X_va).argmax(axis=1)
+                m = val_metrics(y_va, pred)
+                row = {"variant": name, "background_mask": variant.get("background_mask"),
+                       "mask_method": variant.get("mask_method", "fixed"),
+                       "normalization": method, "features": vcfg["features"]["set"],
+                       "model": model_type, "C": C, **m}
+                rows.append(row)
+                if name not in best_of or key(row) > key(best_of[name][0]):
+                    best_of[name] = (row, pipe, pred, int(X_tr.shape[1]))
                 print(f"  {name:<22} C={C:<7} F1 macro={m['f1_macro']:.4f} "
                       f"bal.acc={m['balanced_accuracy']:.4f}")
 
-    # Escolha: maior F1 macro; empate -> maior acurácia balanceada; depois menor C
-    best = max(rows, key=lambda r: (r["f1_macro"], r["balanced_accuracy"], -r["C"]))
-    best_variant = next(v for v in variants if v["name"] == best["variant"])
+    # Um modelo por variante (melhor C de cada): a etapa 4 avalia baseline e
+    # proposta, ganhe quem ganhar na validação.
+    models_dir = out_dir / "models"
+    models_dir.mkdir(exist_ok=True)
+    for v in variants:
+        row, pipe, _, _ = best_of[v["name"]]
+        vcfg = variant_cfg(cfg, v)
+        joblib.dump({
+            "pipeline": pipe, "classes": classes, "variant": v,
+            "normalizer": norms[v["name"]], "features": vcfg["features"],
+            "preprocess": preprocess_params(cfg),
+            "feature_names": feature_names(vcfg["features"]), "model_type": model_type, "C": row["C"],
+        }, models_dir / f"{v['name']}.joblib")
 
-    best_cfg = variant_cfg(cfg, best_variant)
-    with run.step("refit_best"):
-        X_tr = compute_features(train, best_variant, norms[best["variant"]], best_cfg, "train")
-        pipe = build_classifier(model_type, best["C"], cfg["seed"]).fit(X_tr, y_tr)
-    joblib.dump({
-        "pipeline": pipe, "classes": classes, "variant": best_variant,
-        "normalizer": norms[best["variant"]], "features": best_cfg["features"],
-        "preprocess": preprocess_params(cfg),
-        "feature_names": feature_names(best_cfg["features"]), "model_type": model_type, "C": best["C"],
-    }, out_dir / "model.joblib")
+    # Escolha: maior F1 macro; empate -> maior acurácia balanceada; depois menor C
+    best = max((b[0] for b in best_of.values()), key=key)
+    shutil.copyfile(models_dir / f"{best['variant']}.joblib", out_dir / "model.joblib")
 
     fields = list(rows[0].keys())
     with open(out_dir / "ablation.csv", "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=fields)
         w.writeheader()
         w.writerows(rows)
-    per_variant = {}
-    for r in rows:
-        cur = per_variant.get(r["variant"])
-        if cur is None or (r["f1_macro"], r["balanced_accuracy"]) > (cur["f1_macro"], cur["balanced_accuracy"]):
-            per_variant[r["variant"]] = r
     with open(out_dir / "ablation_best.csv", "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=fields)
         w.writeheader()
-        w.writerows(per_variant.values())
+        w.writerows(best_of[v["name"]][0] for v in variants)
+
+    # F1 por classe de cada variante (melhor C), na validação
+    with open(out_dir / "ablation_per_class.csv", "w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        w.writerow(["variant", "C"] + classes)
+        for v in variants:
+            row, _, pred, _ = best_of[v["name"]]
+            per = f1_score(y_va, pred, labels=list(range(len(classes))), average=None)
+            w.writerow([v["name"], row["C"]] + [round(float(x), 4) for x in per])
+
+    # Diferença de F1 macro de cada variante para o baseline, com IC de 95% por
+    # bootstrap pareado (as mesmas imagens reamostradas para as duas variantes)
+    ref = cfg["experiment"].get("baseline", "sem_preproc")
+    comparisons = []
+    if ref in best_of:
+        with run.step("bootstrap_vs_baseline"):
+            idx = np.random.default_rng(cfg["seed"]).integers(
+                0, len(y_va), size=(cfg["experiment"].get("bootstrap", 2000), len(y_va)))
+            p_ref = best_of[ref][2]
+            f1 = lambda yt, yp: f1_score(yt, yp, average="macro")  # noqa: E731
+            for v in variants:
+                if v["name"] == ref:
+                    continue
+                p_v = best_of[v["name"]][2]
+                deltas = np.array([f1(y_va[i], p_v[i]) - f1(y_va[i], p_ref[i]) for i in idx])
+                lo, hi = np.percentile(deltas, [2.5, 97.5])
+                comparisons.append({
+                    "variant": v["name"], "baseline": ref,
+                    "delta_f1_macro": round(float(f1(y_va, p_v) - f1(y_va, p_ref)), 4),
+                    "ci95_low": round(float(lo), 4), "ci95_high": round(float(hi), 4),
+                    "ci_excludes_zero": bool(lo > 0 or hi < 0),
+                    "only_variant_right": int(((p_v == y_va) & (p_ref != y_va)).sum()),
+                    "only_baseline_right": int(((p_v != y_va) & (p_ref == y_va)).sum()),
+                })
+        with open(out_dir / "ablation_vs_baseline.csv", "w", newline="", encoding="utf-8") as f:
+            w = csv.DictWriter(f, fieldnames=list(comparisons[0]) if comparisons else ["variant"])
+            w.writeheader()
+            w.writerows(comparisons)
+
     (out_dir / "selected.json").write_text(json.dumps(
-        {"selected_on": "validation", **best, "n_features": int(X_tr.shape[1])},
+        {"selected_on": "validation", **best, "n_features": best_of[best["variant"]][3]},
         indent=2, ensure_ascii=False), encoding="utf-8")
 
     run.extra.update({"n_train": len(train), "n_val": len(val), "variants": [v["name"] for v in variants],
-                      "selected": best})
+                      "selected": best, "vs_baseline": comparisons})
     run.save(out_dir)
+    if comparisons:
+        print(f"\nDiferença de F1 macro para {ref} (IC 95%, bootstrap pareado):")
+        for c in comparisons:
+            print(f"  {c['variant']:<22} {c['delta_f1_macro']:+.4f} "
+                  f"[{c['ci95_low']:+.4f}, {c['ci95_high']:+.4f}]"
+                  f"{'  *' if c['ci_excludes_zero'] else ''}")
     print(f"\nEscolhido na validação: {best['variant']} (C={best['C']}) "
-          f"F1 macro={best['f1_macro']:.4f}. Modelo em {out_dir / 'model.joblib'}")
+          f"F1 macro={best['f1_macro']:.4f}. Modelos em {models_dir}/")
 
 
 if __name__ == "__main__":

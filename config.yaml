@@ -46,6 +46,8 @@ model:
 
 # Variantes comparadas SÓ na validação (etapa 3 do roteiro; lista final a definir)
 experiment:
+  baseline: sem_preproc # referência das diferenças de F1
+  bootstrap: 2000 # reamostragens do IC 95% (pareado, na validação)
   variants:
     - { name: sem_preproc, background_mask: false, normalization: none } # baseline
     - { name: equalizacao_v, background_mask: false, normalization: equalize } # proposta
