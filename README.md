@@ -51,6 +51,7 @@ O avaliador oficial (`data/pathoshift_crc/evaluate_pathoshift_crc.mjs`) precisa 
 │   ├── train.py         # ablação na validação
 │   ├── evaluate.py      # métricas, matriz de confusão, exemplos de erro
 │   └── utils.py         # seed, config, registro de execução (run.json)
+├── run.py               # ponto de entrada único (inferencia, rapido, completo, ...)
 ├── config.yaml          # seed, caminhos, pré-processamento, atributos, variantes
 ├── outputs/             # métricas e tabelas (JSON/CSV versionados; PNGs não)
 ├── cache/               # atributos já calculados (não versionado)
@@ -58,6 +59,22 @@ O avaliador oficial (`data/pathoshift_crc/evaluate_pathoshift_crc.mjs`) precisa 
 ```
 
 ## Como rodar
+
+### Pelo `run.py` (recomendado)
+
+Um ponto de entrada único, da raiz do projeto e com o venv ativo:
+
+| Comando | O que faz | Tempo aproximado |
+|---|---|---|
+| `python run.py inferencia` | gera `predictions_validation.csv` do baseline e da proposta com os modelos já treinados (versionados em `outputs/train/models/`) | 1–2 min |
+| `python run.py rapido` | prepara os dados, treina baseline e proposta e avalia na validação | ~5 min |
+| `python run.py completo` | dados, figuras, ablação das 11 variantes e avaliação de todas | ~45 min |
+| `python run.py treinar --variants cnn aumentacao` | treina só as variantes escolhidas (em `outputs/train_parcial/`) | varia |
+| `python run.py avaliar --variants cnn` | avalia modelos já treinados | varia |
+
+`--minimo` prende a execução a 4 núcleos, como o ambiente mínimo do enunciado (§11.4; só no Linux). Exemplo: `python run.py inferencia --minimo --variants sem_preproc equalizacao_v cnn`. O `robustness.csv` só é lido com `--split robustness --final`.
+
+### Script a script
 
 A partir da raiz do projeto, nesta ordem:
 

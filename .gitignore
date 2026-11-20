@@ -16,6 +16,9 @@ outputs/**/error_examples/
 # Modelos e caches de atributos
 *.pkl
 *.joblib
+# ...exceto os modelos da ablação (pequenos), usados por `python run.py inferencia`
+!outputs/train/models/*.joblib
+outputs/train_parcial/
 *.pt
 *.pth
 *.npy
