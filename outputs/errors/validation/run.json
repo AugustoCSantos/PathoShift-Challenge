@@ -1,0 +1,212 @@
+{
+  "stage": "error_examples_validation",
+  "started_utc": "2026-11-20T22:14:38+00:00",
+  "total_seconds": 5.806,
+  "step_seconds": {
+    "figures": 5.806
+  },
+  "peak_memory_mb": 474.0,
+  "seed": 42,
+  "config": {
+    "seed": 42,
+    "data": {
+      "root": "data/pathoshift_crc",
+      "classes": [
+        "ADI",
+        "BACK",
+        "DEB",
+        "LYM",
+        "MUC",
+        "MUS",
+        "NORM",
+        "STR",
+        "TUM"
+      ],
+      "image_size": [
+        224,
+        224
+      ],
+      "expected_per_class": {
+        "train": 1000,
+        "validation": 250
+      }
+    },
+    "eda": {
+      "bg_sat_max": 20,
+      "bg_val_min": 220,
+      "focus_threshold": 50.0
+    },
+    "preprocess": {
+      "resize": 1.0,
+      "normalizer_fit_images": 300,
+      "background_mask": false,
+      "normalization": "none"
+    },
+    "features": {
+      "set": "classic",
+      "lab_bins": 16,
+      "lbp": [
+        [
+          8,
+          1
+        ],
+        [
+          16,
+          2
+        ]
+      ],
+      "glcm_levels": 32,
+      "glcm_distances": [
+        1,
+        3
+      ]
+    },
+    "augment": {
+      "copies": 2,
+      "hed_alpha": 0.05,
+      "hed_beta": 0.01,
+      "brightness": 0.08,
+      "contrast": 0.1
+    },
+    "model": {
+      "type": "logreg",
+      "C_grid": [
+        0.0001,
+        0.001,
+        0.01,
+        0.1,
+        1,
+        10,
+        100,
+        1000,
+        10000,
+        100000
+      ]
+    },
+    "experiment": {
+      "baseline": "sem_preproc",
+      "bootstrap": 2000,
+      "robustness_models": [],
+      "variants": [
+        {
+          "name": "sem_preproc",
+          "background_mask": false,
+          "normalization": "none"
+        },
+        {
+          "name": "equalizacao_v",
+          "background_mask": false,
+          "normalization": "equalize"
+        },
+        {
+          "name": "macenko",
+          "background_mask": false,
+          "normalization": "macenko"
+        },
+        {
+          "name": "cinza",
+          "background_mask": false,
+          "normalization": "gray"
+        },
+        {
+          "name": "aulas",
+          "background_mask": false,
+          "normalization": "none",
+          "features": "course"
+        },
+        {
+          "name": "aulas_equalizacao_v",
+          "background_mask": false,
+          "normalization": "equalize",
+          "features": "course"
+        },
+        {
+          "name": "aumentacao",
+          "background_mask": false,
+          "normalization": "none",
+          "augment": true
+        },
+        {
+          "name": "cnn",
+          "background_mask": false,
+          "normalization": "none",
+          "features": "cnn"
+        },
+        {
+          "name": "cnn_equalizacao_v",
+          "background_mask": false,
+          "normalization": "equalize",
+          "features": "cnn"
+        },
+        {
+          "name": "cnn_macenko",
+          "background_mask": false,
+          "normalization": "macenko",
+          "features": "cnn"
+        },
+        {
+          "name": "cnn_aumentacao",
+          "background_mask": false,
+          "normalization": "none",
+          "features": "cnn",
+          "augment": true
+        }
+      ]
+    },
+    "n_jobs": -1,
+    "paths": {
+      "manifest": "manifests/manifest.jsonl",
+      "outputs": "outputs",
+      "cache": "cache"
+    }
+  },
+  "git_commit": "e190df52e7db567ef3eaf5ef848b5c95ad9ef66b",
+  "python": "3.12.3",
+  "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+  "cpu_count": 12,
+  "packages": {
+    "numpy": "2.5.3",
+    "pillow": "12.3.0",
+    "pyyaml": "6.0.3",
+    "scikit-learn": "1.9.1",
+    "scikit-image": "0.26.0",
+    "opencv-python-headless": "5.0.0.93",
+    "torch": "2.14.0+cpu",
+    "torchvision": "0.29.0+cpu",
+    "matplotlib": "3.11.2",
+    "pandas": "3.0.6",
+    "joblib": "1.6.0",
+    "scipy": "1.18.1"
+  },
+  "models": [
+    "sem_preproc",
+    "equalizacao_v",
+    "cnn_aumentacao"
+  ],
+  "disagreements": [
+    {
+      "a": "sem_preproc",
+      "b": "equalizacao_v",
+      "both_right": 2014,
+      "only_a": 98,
+      "only_b": 58,
+      "both_wrong": 80
+    },
+    {
+      "a": "sem_preproc",
+      "b": "cnn_aumentacao",
+      "both_right": 2038,
+      "only_a": 74,
+      "only_b": 96,
+      "both_wrong": 42
+    },
+    {
+      "a": "equalizacao_v",
+      "b": "cnn_aumentacao",
+      "both_right": 2004,
+      "only_a": 68,
+      "only_b": 130,
+      "both_wrong": 48
+    }
+  ]
+}

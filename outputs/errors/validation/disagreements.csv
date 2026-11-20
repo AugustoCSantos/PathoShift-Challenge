@@ -1,0 +1,4 @@
+a,b,both_right,only_a,only_b,both_wrong
+sem_preproc,equalizacao_v,2014,98,58,80
+sem_preproc,cnn_aumentacao,2038,74,96,42
+equalizacao_v,cnn_aumentacao,2004,68,130,48
