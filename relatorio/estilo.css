@@ -1,0 +1,41 @@
+/* Layout de relatório acadêmico para o PDF de entrega (WeasyPrint). */
+@page {
+  size: A4;
+  margin: 13mm 12mm 14mm 12mm;
+  @bottom-center { content: counter(page); font: 8pt 'Relatorio Serif', 'Times New Roman', 'Liberation Serif', 'DejaVu Serif', serif; color: #555; }
+}
+html { font-family: 'Relatorio Serif', 'Times New Roman', 'Liberation Serif', 'DejaVu Serif', serif; font-size: 9.5pt; line-height: 1.24; color: #111; }
+body { margin: 0; columns: 2; column-gap: 6mm; column-fill: auto; }
+p, li { text-align: justify; hyphens: auto; margin: 0 0 3.2pt; orphans: 2; widows: 2; }
+
+h1 { column-span: all; font-size: 15pt; line-height: 1.15; margin: 0 0 4pt; text-align: center; }
+p.authors { column-span: all; text-align: center; font-size: 9.5pt; margin: 0 0 6pt; }
+.abstract { column-span: all; margin: 0 6mm 8pt; padding: 4pt 0 5pt; border-top: 0.6pt solid #999; border-bottom: 0.6pt solid #999; }
+.abstract h2 { font-size: 10pt; margin: 0 0 2pt; text-align: center; }
+.abstract p { font-size: 9pt; margin: 0; }
+
+h2 { font-size: 11pt; margin: 7pt 0 3pt; break-after: avoid; }
+h3 { font-size: 9.8pt; font-style: italic; margin: 5pt 0 2pt; break-after: avoid; }
+ul, ol { margin: 0 0 3.5pt; padding-left: 12pt; }
+li > p { margin: 0 0 1.5pt; }
+strong { font-weight: bold; }
+
+table { width: 100%; border-collapse: collapse; font-size: 7.4pt; line-height: 1.15; margin: 3pt 0 5pt; break-inside: avoid; }
+th, td { border-top: 0.4pt solid #bbb; border-bottom: 0.4pt solid #bbb; padding: 1.4pt 2.4pt; text-align: left; vertical-align: top; }
+th { font-weight: bold; background: #f1f1ef; }
+td p, th p { margin: 0; text-align: left; hyphens: manual; }
+.wide-table { column-span: all; margin: 4pt 0 7pt; }
+.wide-table table { margin: 0; }
+
+figure { margin: 3pt 0 6pt; break-inside: avoid; }
+figure img { width: 100%; display: block; }
+figure.wide { column-span: all; margin: 4pt 24mm 7pt; }
+figcaption { font-size: 8pt; line-height: 1.18; margin-top: 2pt; text-align: justify; }
+
+pre, code { font-family: 'DejaVu Sans Mono', monospace; font-size: 7pt; }
+pre { white-space: pre-wrap; margin: 2pt 0 4pt; }
+a { color: #1a4f8b; text-decoration: none; }
+
+.post { font-size: 8.5pt; }
+.post h2 { font-size: 10pt; }
+.post li, .post p { font-size: 8.5pt; }

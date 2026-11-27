@@ -1,0 +1,3 @@
+# Só para gerar o PDF do relatório (relatorio/build_pdf.py); o pipeline não usa.
+mammoth==1.13.0
+weasyprint==70.0
