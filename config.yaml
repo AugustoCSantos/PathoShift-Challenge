@@ -63,7 +63,12 @@ experiment:
   # Etapa 4: modelos avaliados UMA vez no robustness.csv (python run.py robustez --final).
   # A lista é decidida pelo grupo e commitada ANTES da rodada; o run.py recusa lista
   # vazia ou config com alterações pendentes.
-  robustness_models: []
+  # Decidido pelo grupo em 2026-11-26: união dos votos (Eduardo: sem_preproc,
+  # equalizacao_v, aumentacao; Paulo: sem_preproc, equalizacao_v, cnn, cnn_aumentacao).
+  robustness_models: [sem_preproc, equalizacao_v, aumentacao, cnn, cnn_aumentacao]
+  # Solução entregue (par de CSVs do zip, §11.2): maior F1 macro na validação,
+  # escolhida antes da rodada de robustez.
+  delivered_model: cnn_aumentacao
   variants:
     - { name: sem_preproc, background_mask: false, normalization: none } # baseline
     - { name: equalizacao_v, background_mask: false, normalization: equalize } # proposta

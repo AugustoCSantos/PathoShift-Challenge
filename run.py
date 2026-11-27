@@ -153,7 +153,11 @@ def robustez(a, cfg: list[str], jobs: list[str]) -> None:
         raise SystemExit("A rodada de robustez é a avaliação final: rode com --final.")
     if a.variants:
         raise SystemExit("No modo robustez a lista vem de experiment.robustness_models (config), não de --variants.")
-    models = yaml.safe_load(open(ROOT / a.config))["experiment"].get("robustness_models") or []
+    exp = yaml.safe_load(open(ROOT / a.config))["experiment"]
+    models = exp.get("robustness_models") or []
+    delivered = exp.get("delivered_model")
+    if delivered and delivered not in models:
+        raise SystemExit(f"delivered_model ({delivered}) precisa estar em robustness_models.")
     if not models:
         raise SystemExit("experiment.robustness_models está vazio: o grupo precisa decidir a lista e commitá-la.")
     commit = git_commit()
@@ -163,6 +167,15 @@ def robustez(a, cfg: list[str], jobs: list[str]) -> None:
     avaliar(cfg, jobs, models, "robustness", True, no_cache=True)
     run("summarize.py", *cfg, "--models", *models)
     run("error_examples.py", *cfg, "--models", *models, "--split", "robustness")
+    if delivered:
+        # Os dois CSVs do zip (§11.2), do modelo entregue
+        import shutil
+        dest = ROOT / "entrega"
+        dest.mkdir(exist_ok=True)
+        for split in ("validation", "robustness"):
+            shutil.copyfile(ROOT / "outputs" / "evaluate" / delivered / split / f"predictions_{split}.csv",
+                            dest / f"predictions_{split}.csv")
+        print(f"CSVs do modelo entregue ({delivered}) copiados para {dest.relative_to(ROOT)}/")
 
 
 if __name__ == "__main__":
