@@ -56,6 +56,8 @@ Espaço em disco medido num clone limpo: `venv` com 1,5 GB, pesos da ResNet-18 c
 │   ├── error_examples.py # etapa 5: figuras de acertos e falhas
 │   └── utils.py         # seed, config, registro de execução (run.json)
 ├── run.py               # ponto de entrada único (inferencia, rapido, completo, ...)
+├── relatorio/          # relatório: .docx exportado do documento do grupo, gerador do PDF e o PDF
+├── entrega/            # os 2 CSVs de predição do modelo entregue (cnn_aumentacao)
 ├── config.yaml          # seed, caminhos, pré-processamento, atributos, variantes
 ├── outputs/             # métricas e tabelas (JSON/CSV versionados; PNGs não)
 ├── cache/               # atributos já calculados (não versionado)
@@ -77,6 +79,7 @@ Um ponto de entrada único, da raiz do projeto e com o venv ativo:
 | `python run.py avaliar --variants cnn` | avalia modelos já treinados | varia |
 | `python run.py erros` | figuras de acertos e falhas na validação (baseline × proposta) | ~10 s |
 | `python run.py robustez --final` | **etapa 4, rodada única**: avalia no `robustness.csv` os modelos de `experiment.robustness_models`, gera as tabelas de queda (`src/summarize.py`) e as figuras de erro | ~5–8 min |
+| `python run.py zip` | pacote de entrega em `entrega/pathoshift_crc_entrega.zip`: código commitado + `relatorio.pdf` + os 2 CSVs de predição, sem imagens | segundos |
 
 O modo `robustez` só roda com a lista de modelos commitada: ele recusa lista vazia e código ou config com alterações pendentes.
 
@@ -123,6 +126,17 @@ _Avaliação de robustez: etapa 4 do roteiro._
 | `sem_preproc` | 10 | 0,939 | 0,939 | ~2 min | ~16 s |
 
 Grade de C em `outputs/baseline/ablation.csv`; métricas por classe e matriz de confusão em `outputs/evaluate/sem_preproc/validation/`.
+
+## Relatório
+
+O texto é escrito no documento compartilhado do grupo. Para gerar o PDF de entrega (A4, duas colunas), exporte a aba Relatório em Word para `relatorio/relatorio.docx` e rode, num ambiente à parte:
+
+```bash
+pip install -r relatorio/requirements.txt
+python relatorio/build_pdf.py relatorio/relatorio.docx   # -> relatorio/relatorio.pdf
+```
+
+O script informa em que página o corpo termina; o limite é 6 páginas, sem contar referências e apêndice.
 
 ## Perturbações de robustez
 

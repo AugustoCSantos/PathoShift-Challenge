@@ -9,6 +9,7 @@ Uso (da raiz do projeto, com o venv ativo):
     python run.py avaliar --variants sem_preproc equalizacao_v
     python run.py erros                      # figuras de acertos e falhas na validação (etapa 5)
     python run.py robustez --final           # etapa 4: rodada única, lista travada no config
+    python run.py zip                        # pacote de entrega: código + PDF + os 2 CSVs
 
 Opções comuns:
     --variants V [V ...]   variantes de config.yaml (padrão depende do modo)
@@ -86,7 +87,7 @@ def main() -> None:
     ap = argparse.ArgumentParser(description="Pipeline PathoShift-CRC",
                                  formatter_class=argparse.RawDescriptionHelpFormatter, epilog=__doc__)
     ap.add_argument("modo", choices=["inferencia", "rapido", "completo", "dados", "treinar", "avaliar",
-                                     "erros", "robustez"])
+                                     "erros", "robustez", "zip"])
     ap.add_argument("--variants", nargs="+", help="variantes de config.yaml")
     ap.add_argument("--split", choices=["validation", "robustness"], default="validation",
                     help="manifesto avaliado (modos inferencia e avaliar)")
@@ -134,8 +135,50 @@ def main() -> None:
         run("error_examples.py", *cfg, "--models", *(a.variants or [BASELINE, PROPOSTA]))
     elif a.modo == "robustez":
         robustez(a, cfg, jobs)
+    elif a.modo == "zip":
+        zipar()
 
     print(f"\nPronto: {a.modo} em {(time.perf_counter() - t0) / 60:.1f} min. Saídas em outputs/.")
+
+
+def zipar() -> None:
+    """Pacote de entrega (§11.4): o código commitado + o PDF + os 2 CSVs na raiz.
+
+    Usa `git archive`, então só entra o que está commitado (nada de data/,
+    cache/, venv/ nem figuras PNG, que o .gitignore exclui). Recusa alterações
+    pendentes e confere que nenhuma imagem do dataset foi parar no zip.
+    """
+    import zipfile
+    sys.path.insert(0, str(SRC))
+    from utils import git_commit
+
+    commit = git_commit()
+    if commit is None or commit.endswith("-dirty"):
+        raise SystemExit("Há alterações não commitadas: commite antes de gerar o zip.")
+    ent = ROOT / "entrega"
+    pdf = ROOT / "relatorio" / "relatorio.pdf"
+    needed = [ent / "predictions_validation.csv", ent / "predictions_robustness.csv", pdf]
+    missing = [str(f.relative_to(ROOT)) for f in needed if not f.exists()]
+    if missing:
+        raise SystemExit(f"Faltam arquivos da entrega: {missing}")
+    out = ent / "pathoshift_crc_entrega.zip"
+    tmp = ent / "_codigo.zip"
+    subprocess.run(["git", "archive", "--format=zip", "--prefix=codigo/", "-o", str(tmp), "HEAD"],
+                   cwd=ROOT, check=True)
+    with zipfile.ZipFile(tmp) as src, zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as dst:
+        for item in src.infolist():
+            dst.writestr(item, src.read(item))
+        for f in needed:
+            dst.write(f, f.name)  # na raiz: relatorio.pdf e os dois CSVs
+    tmp.unlink()
+    with zipfile.ZipFile(out) as z:
+        names = z.namelist()
+    images = [n for n in names if n.lower().endswith((".tif", ".tiff", ".png", ".jpg", ".jpeg"))]
+    if images:
+        out.unlink()
+        raise SystemExit(f"O zip não pode ter imagens, e tem {len(images)}: {images[:5]}")
+    size = out.stat().st_size / 2**20
+    print(f"{out.relative_to(ROOT)}: {len(names)} arquivos, {size:.1f} MiB, commit {commit[:7]}, sem imagens")
 
 
 def robustez(a, cfg: list[str], jobs: list[str]) -> None:
