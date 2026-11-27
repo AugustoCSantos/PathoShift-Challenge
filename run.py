@@ -2,7 +2,7 @@
 
 Uso (da raiz do projeto, com o venv ativo):
 
-    python run.py inferencia                 # predições na validação com os modelos já treinados (1-2 min)
+    python run.py inferencia                 # predições na validação: modelo entregue, baseline e proposta (~2 min)
     python run.py rapido                     # dados + baseline + proposta + avaliação (~5 min)
     python run.py completo                   # tudo, com a ablação das 11 variantes (~45 min)
     python run.py treinar --variants cnn     # só as variantes escolhidas (-> outputs/train_parcial/)
@@ -118,7 +118,11 @@ def main() -> None:
         # para que o tempo medido seja o da inferência de verdade.
         if not (ROOT / "manifests" / "manifest.jsonl").exists():
             run("prepare.py", *cfg)
-        avaliar(cfg, jobs, a.variants or [BASELINE, PROPOSTA], a.split, a.final, no_cache=True, models=models)
+        # Padrão: o modelo entregue (CSVs do zip) + baseline + proposta
+        import yaml
+        delivered = yaml.safe_load(open(ROOT / a.config))["experiment"].get("delivered_model")
+        default = list(dict.fromkeys([m for m in (delivered, BASELINE, PROPOSTA) if m]))
+        avaliar(cfg, jobs, a.variants or default, a.split, a.final, no_cache=True, models=models)
     elif a.modo == "rapido":
         run("prepare.py", *cfg)
         out = treinar(cfg, jobs, a.variants or [BASELINE, PROPOSTA])

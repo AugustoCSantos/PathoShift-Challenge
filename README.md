@@ -23,6 +23,27 @@ Trabalho de Processamento de Imagens (entrega única): pipeline de processamento
 
 O dataset **não vai para o repositório**. Extraia o zip do pacote em `data/pathoshift_crc/` (deve conter `manifests/` e `NCT-CRC-HE-100K-NONORM/`). Só os 11.250 tiles listados nos manifestos são usados.
 
+## Resultados e entrega
+
+**Modelo entregue: `cnn_aumentacao`.** São atributos de uma ResNet-18 do ImageNet congelada, aumentação de cor no treino e regressão logística; foi escolhido pelo maior F1 macro na validação, antes da rodada de robustez. Os dois CSVs do enunciado (§11.2) estão em `entrega/` e na raiz do zip:
+
+- `predictions_validation.csv`: as 2.250 imagens de `validation.csv`
+- `predictions_robustness.csv`: as 2.250 linhas de `robustness.csv`
+
+Colunas `image_id,predicted_label,confidence`, UTF-8, sem índice; `confidence` é a probabilidade da classe prevista. Os dois passam no avaliador oficial.
+
+F1 macro na validação e no `robustness.csv` (avaliado uma única vez, com a lista de modelos travada antes da leitura):
+
+| Modelo | Validação | Robustness | Queda |
+|---|---|---|---|
+| `sem_preproc` (baseline) | 0,939 | 0,511 | 0,428 |
+| `equalizacao_v` (proposta) | 0,921 | 0,469 | 0,452 |
+| `aumentacao` | 0,915 | 0,639 | 0,276 |
+| `cnn` | 0,944 | 0,906 | 0,037 |
+| **`cnn_aumentacao` (entregue)** | **0,949** | **0,906** | **0,043** |
+
+A proposta (equalização no canal V) não reduz a queda sob perturbação; a aumentação de cor protege mais que a normalização, e a CNN é a mais robusta. Análise completa no relatório (`relatorio/relatorio.pdf`); tabelas em `outputs/summary/` e `outputs/train/`.
+
 ## Setup do ambiente
 
 ```bash
@@ -31,7 +52,7 @@ source venv/bin/activate
 pip install -r requirements.txt
 ```
 
-O avaliador oficial (`data/pathoshift_crc/evaluate_pathoshift_crc.mjs`) precisa de Node.js 18 ou superior.
+Testado com **Python 3.12** (3.12.3) em Linux/WSL2. O avaliador oficial (`data/pathoshift_crc/evaluate_pathoshift_crc.mjs`) precisa de Node.js 18 ou superior. Na primeira execução de um modelo de CNN, o torchvision baixa da internet os pesos da ResNet-18 (45 MB); depois disso tudo roda sem rede.
 
 > Desenvolvido para rodar em **CPU** (sem GPU). O PyTorch instalado é a versão `+cpu`.
 
@@ -56,12 +77,13 @@ Espaço em disco medido num clone limpo: `venv` com 1,5 GB, pesos da ResNet-18 c
 │   ├── error_examples.py # etapa 5: figuras de acertos e falhas
 │   └── utils.py         # seed, config, registro de execução (run.json)
 ├── run.py               # ponto de entrada único (inferencia, rapido, completo, ...)
-├── relatorio/          # relatório: .docx exportado do documento do grupo, gerador do PDF e o PDF
-├── entrega/            # os 2 CSVs de predição do modelo entregue (cnn_aumentacao)
+├── relatorio/           # relatorio.pdf: o relatório final (é o PDF que entra no zip)
+├── entrega/             # os 2 CSVs de predição do modelo entregue (cnn_aumentacao)
 ├── config.yaml          # seed, caminhos, pré-processamento, atributos, variantes
 ├── outputs/             # métricas e tabelas (JSON/CSV versionados; PNGs não)
 ├── cache/               # atributos já calculados (não versionado)
-└── requirements.txt
+├── requirements.txt     # dependências do pipeline (versões travadas)
+└── requirements-dev.txt # opcionais para notebooks
 ```
 
 ## Como rodar
@@ -72,7 +94,7 @@ Um ponto de entrada único, da raiz do projeto e com o venv ativo:
 
 | Comando | O que faz | Tempo aproximado |
 |---|---|---|
-| `python run.py inferencia` | gera `predictions_validation.csv` do baseline e da proposta com os modelos já treinados (versionados em `outputs/train/models/`) | 1–2 min |
+| `python run.py inferencia` | gera `predictions_validation.csv` do modelo entregue, do baseline e da proposta com os modelos já treinados (versionados em `outputs/train/models/`) | ~2 min |
 | `python run.py rapido` | prepara os dados, treina baseline e proposta e avalia na validação | ~5 min |
 | `python run.py completo` | dados, figuras, ablação das 11 variantes e avaliação de todas | ~45 min |
 | `python run.py treinar --variants cnn aumentacao` | treina só as variantes escolhidas (em `outputs/train_parcial/`) | varia |
@@ -80,6 +102,15 @@ Um ponto de entrada único, da raiz do projeto e com o venv ativo:
 | `python run.py erros` | figuras de acertos e falhas na validação (baseline × proposta) | ~10 s |
 | `python run.py robustez --final` | **etapa 4, rodada única**: avalia no `robustness.csv` os modelos de `experiment.robustness_models`, gera as tabelas de queda (`src/summarize.py`) e as figuras de erro | ~5–8 min |
 | `python run.py zip` | pacote de entrega em `entrega/pathoshift_crc_entrega.zip`: código commitado + `relatorio.pdf` + os 2 CSVs de predição, sem imagens | segundos |
+
+**Reproduzir os CSVs entregues** (com os modelos versionados, sem retreino):
+
+```bash
+python run.py inferencia                                              # validação: entregue, baseline e proposta
+python run.py avaliar --variants cnn_aumentacao --split robustness --final --sem-cache
+```
+
+As predições saem em `outputs/evaluate/cnn_aumentacao/<split>/predictions_<split>.csv` e são idênticas às de `entrega/`.
 
 O modo `robustez` só roda com a lista de modelos commitada: ele recusa lista vazia e código ou config com alterações pendentes.
 
@@ -117,27 +148,6 @@ python src/train.py     # -> outputs/train/ (ablation*.csv, selected.json, model
 
 As variantes `cnn*` usam a ResNet-18 do torchvision com pesos do ImageNet (`resnet18-f37072fd.pth`, 45 MB), baixados automaticamente na primeira execução para `~/.cache/torch/hub/checkpoints/`. A rede fica congelada (sem fine-tuning) e roda em CPU. O treino e a predição da regressão logística rodam em 1 thread, para o resultado não depender do número de núcleos.
 
-_Avaliação de robustez: etapa 4 do roteiro._
-
-### Resultado do baseline (validação)
-
-| Configuração | C | F1 macro | Acurácia | Treino (4 núcleos) | Inferência, 2.250 imagens (4 núcleos) |
-|---|---|---|---|---|---|
-| `sem_preproc` | 10 | 0,939 | 0,939 | ~2 min | ~16 s |
-
-Grade de C em `outputs/baseline/ablation.csv`; métricas por classe e matriz de confusão em `outputs/evaluate/sem_preproc/validation/`.
-
-## Relatório
-
-O texto é escrito no documento compartilhado do grupo. Para gerar o PDF de entrega (A4, duas colunas), exporte a aba Relatório em Word para `relatorio/relatorio.docx` e rode, num ambiente à parte:
-
-```bash
-pip install -r relatorio/requirements.txt
-python relatorio/build_pdf.py relatorio/relatorio.docx   # -> relatorio/relatorio.pdf
-```
-
-O script informa em que página o corpo termina; o limite é 6 páginas, sem contar referências e apêndice.
-
 ## Perturbações de robustez
 
 O `robustness.csv` informa tipo, parâmetros e seed, mas não as fórmulas. As usadas aqui (em `src/perturb.py`):
@@ -151,9 +161,23 @@ O `robustness.csv` informa tipo, parâmetros e seed, mas não as fórmulas. As u
 
 Nenhuma imagem perturbada é gravada em disco.
 
+## Configuração principal (`config.yaml`)
+
+| Chave | Valor | Para quê |
+|---|---|---|
+| `seed` | 42 | seed global (amostras, bootstrap, aumentação) |
+| `features` | LAB 16 bins, LBP (8,1) e (16,2), GLCM 32 níveis, distâncias 1 e 3 | atributos clássicos do baseline |
+| `model.C_grid` | 0,0001 a 100000 (10 valores) | C da regressão logística, escolhido na validação |
+| `augment` | 2 cópias; HED α = 0,05, β = 0,01; brilho ±0,08; contraste ±0,10 | aumentação de treino |
+| `experiment.variants` | 11 variantes | ablação na validação |
+| `experiment.robustness_models` | `sem_preproc`, `equalizacao_v`, `aumentacao`, `cnn`, `cnn_aumentacao` | modelos avaliados no robustness, travados antes da leitura |
+| `experiment.delivered_model` | `cnn_aumentacao` | modelo dos CSVs entregues |
+| `preprocess.background_mask` | `false` | a máscara apagaria ADI e BACK, que são classes |
+
 ## Reprodutibilidade
 
 - Seed fixa em `config.yaml` (`seed: 42`); a seed de cada perturbação vem do `robustness.csv`
+- Classificador em 1 thread: o resultado não depende do número de núcleos (com vários threads o F1 variava na 4ª casa)
 - Versões das dependências travadas em `requirements.txt`; versões efetivas, commit, tempo e memória gravados em `outputs/<etapa>/run.json`
 - Partições oficiais da disciplina (estratificadas por classe). O dataset de origem não identifica pacientes por tile, então a divisão não é por paciente: limitação reconhecida no relatório
 - O `image_id` e o caminho contêm o nome da classe; o modelo recebe só os pixels
