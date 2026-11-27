@@ -1,0 +1,840 @@
+{
+  "split": "robustness",
+  "model_file": "outputs/train/models/equalizacao_v.joblib",
+  "model": "logreg",
+  "C": 100000,
+  "variant": "equalizacao_v",
+  "classes": [
+    "ADI",
+    "BACK",
+    "DEB",
+    "LYM",
+    "MUC",
+    "MUS",
+    "NORM",
+    "STR",
+    "TUM"
+  ],
+  "overall": {
+    "n": 2250,
+    "f1_macro": 0.4692,
+    "balanced_accuracy": 0.4751,
+    "accuracy": 0.4751,
+    "per_class": {
+      "ADI": {
+        "precision": 0.3592,
+        "recall": 0.5,
+        "f1-score": 0.4181,
+        "support": 250.0
+      },
+      "BACK": {
+        "precision": 0.5752,
+        "recall": 0.704,
+        "f1-score": 0.6331,
+        "support": 250.0
+      },
+      "DEB": {
+        "precision": 0.5094,
+        "recall": 0.54,
+        "f1-score": 0.5243,
+        "support": 250.0
+      },
+      "LYM": {
+        "precision": 0.3135,
+        "recall": 0.736,
+        "f1-score": 0.4397,
+        "support": 250.0
+      },
+      "MUC": {
+        "precision": 0.6242,
+        "recall": 0.412,
+        "f1-score": 0.4964,
+        "support": 250.0
+      },
+      "MUS": {
+        "precision": 0.5339,
+        "recall": 0.536,
+        "f1-score": 0.5349,
+        "support": 250.0
+      },
+      "NORM": {
+        "precision": 0.6771,
+        "recall": 0.26,
+        "f1-score": 0.3757,
+        "support": 250.0
+      },
+      "STR": {
+        "precision": 0.6484,
+        "recall": 0.332,
+        "f1-score": 0.4392,
+        "support": 250.0
+      },
+      "TUM": {
+        "precision": 0.6154,
+        "recall": 0.256,
+        "f1-score": 0.3616,
+        "support": 250.0
+      }
+    },
+    "confusion_matrix": [
+      [
+        125,
+        62,
+        1,
+        62,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        7,
+        176,
+        3,
+        64,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        25,
+        10,
+        135,
+        36,
+        3,
+        22,
+        2,
+        9,
+        8
+      ],
+      [
+        11,
+        0,
+        36,
+        184,
+        0,
+        0,
+        10,
+        1,
+        8
+      ],
+      [
+        62,
+        6,
+        5,
+        54,
+        103,
+        14,
+        3,
+        2,
+        1
+      ],
+      [
+        21,
+        17,
+        33,
+        29,
+        5,
+        134,
+        1,
+        10,
+        0
+      ],
+      [
+        39,
+        14,
+        8,
+        62,
+        23,
+        9,
+        65,
+        14,
+        16
+      ],
+      [
+        31,
+        4,
+        17,
+        36,
+        19,
+        48,
+        5,
+        83,
+        7
+      ],
+      [
+        27,
+        17,
+        27,
+        60,
+        12,
+        24,
+        10,
+        9,
+        64
+      ]
+    ],
+    "roc_auc_ovr_macro": 0.7458
+  },
+  "by_perturbation": {
+    "brightness_contrast": {
+      "n": 563,
+      "f1_macro": 0.2749,
+      "balanced_accuracy": 0.3226,
+      "accuracy": 0.3215,
+      "per_class": {
+        "ADI": {
+          "precision": 0.0923,
+          "recall": 0.1905,
+          "f1-score": 0.1244,
+          "support": 63.0
+        },
+        "BACK": {
+          "precision": 0.3653,
+          "recall": 0.9839,
+          "f1-score": 0.5328,
+          "support": 62.0
+        },
+        "DEB": {
+          "precision": 0.3614,
+          "recall": 0.4762,
+          "f1-score": 0.411,
+          "support": 63.0
+        },
+        "LYM": {
+          "precision": 1.0,
+          "recall": 0.2742,
+          "f1-score": 0.4304,
+          "support": 62.0
+        },
+        "MUC": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1-score": 0.0,
+          "support": 63.0
+        },
+        "MUS": {
+          "precision": 0.3304,
+          "recall": 0.5968,
+          "f1-score": 0.4253,
+          "support": 62.0
+        },
+        "NORM": {
+          "precision": 0.5385,
+          "recall": 0.1111,
+          "f1-score": 0.1842,
+          "support": 63.0
+        },
+        "STR": {
+          "precision": 0.4,
+          "recall": 0.0323,
+          "f1-score": 0.0597,
+          "support": 62.0
+        },
+        "TUM": {
+          "precision": 0.4286,
+          "recall": 0.2381,
+          "f1-score": 0.3061,
+          "support": 63.0
+        }
+      },
+      "confusion_matrix": [
+        [
+          12,
+          51,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          1,
+          61,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          15,
+          6,
+          30,
+          0,
+          0,
+          12,
+          0,
+          0,
+          0
+        ],
+        [
+          8,
+          0,
+          28,
+          17,
+          0,
+          0,
+          5,
+          0,
+          4
+        ],
+        [
+          45,
+          6,
+          1,
+          0,
+          0,
+          11,
+          0,
+          0,
+          0
+        ],
+        [
+          8,
+          11,
+          4,
+          0,
+          0,
+          37,
+          0,
+          2,
+          0
+        ],
+        [
+          17,
+          14,
+          3,
+          0,
+          1,
+          5,
+          7,
+          1,
+          15
+        ],
+        [
+          20,
+          3,
+          7,
+          0,
+          0,
+          29,
+          0,
+          2,
+          1
+        ],
+        [
+          4,
+          15,
+          10,
+          0,
+          0,
+          18,
+          1,
+          0,
+          15
+        ]
+      ],
+      "roc_auc_ovr_macro": 0.7389
+    },
+    "gaussian_blur": {
+      "n": 562,
+      "f1_macro": 0.5998,
+      "balanced_accuracy": 0.6377,
+      "accuracy": 0.6388,
+      "per_class": {
+        "ADI": {
+          "precision": 0.4178,
+          "recall": 0.9839,
+          "f1-score": 0.5865,
+          "support": 62.0
+        },
+        "BACK": {
+          "precision": 0.8406,
+          "recall": 0.9206,
+          "f1-score": 0.8788,
+          "support": 63.0
+        },
+        "DEB": {
+          "precision": 0.8409,
+          "recall": 0.5968,
+          "f1-score": 0.6981,
+          "support": 62.0
+        },
+        "LYM": {
+          "precision": 0.9077,
+          "recall": 0.9365,
+          "f1-score": 0.9219,
+          "support": 63.0
+        },
+        "MUC": {
+          "precision": 0.5476,
+          "recall": 0.7419,
+          "f1-score": 0.6301,
+          "support": 62.0
+        },
+        "MUS": {
+          "precision": 0.6716,
+          "recall": 0.7143,
+          "f1-score": 0.6923,
+          "support": 63.0
+        },
+        "NORM": {
+          "precision": 1.0,
+          "recall": 0.0806,
+          "f1-score": 0.1493,
+          "support": 62.0
+        },
+        "STR": {
+          "precision": 0.5278,
+          "recall": 0.6032,
+          "f1-score": 0.563,
+          "support": 63.0
+        },
+        "TUM": {
+          "precision": 1.0,
+          "recall": 0.1613,
+          "f1-score": 0.2778,
+          "support": 62.0
+        }
+      },
+      "confusion_matrix": [
+        [
+          61,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          3,
+          58,
+          2,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          8,
+          4,
+          37,
+          1,
+          2,
+          2,
+          0,
+          8,
+          0
+        ],
+        [
+          3,
+          0,
+          0,
+          59,
+          0,
+          0,
+          0,
+          1,
+          0
+        ],
+        [
+          13,
+          0,
+          1,
+          1,
+          46,
+          1,
+          0,
+          0,
+          0
+        ],
+        [
+          10,
+          3,
+          1,
+          0,
+          0,
+          45,
+          0,
+          4,
+          0
+        ],
+        [
+          18,
+          0,
+          0,
+          4,
+          18,
+          4,
+          5,
+          13,
+          0
+        ],
+        [
+          7,
+          1,
+          0,
+          0,
+          8,
+          9,
+          0,
+          38,
+          0
+        ],
+        [
+          23,
+          2,
+          3,
+          0,
+          10,
+          6,
+          0,
+          8,
+          10
+        ]
+      ],
+      "roc_auc_ovr_macro": 0.9292
+    },
+    "gaussian_noise": {
+      "n": 562,
+      "f1_macro": 0.1388,
+      "balanced_accuracy": 0.1841,
+      "accuracy": 0.1851,
+      "per_class": {
+        "ADI": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1-score": 0.0,
+          "support": 62.0
+        },
+        "BACK": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1-score": 0.0,
+          "support": 63.0
+        },
+        "DEB": {
+          "precision": 0.3415,
+          "recall": 0.2258,
+          "f1-score": 0.2718,
+          "support": 62.0
+        },
+        "LYM": {
+          "precision": 0.1353,
+          "recall": 0.9683,
+          "f1-score": 0.2374,
+          "support": 63.0
+        },
+        "MUC": {
+          "precision": 0.2,
+          "recall": 0.0484,
+          "f1-score": 0.0779,
+          "support": 62.0
+        },
+        "MUS": {
+          "precision": 0.5,
+          "recall": 0.1905,
+          "f1-score": 0.2759,
+          "support": 63.0
+        },
+        "NORM": {
+          "precision": 0.6667,
+          "recall": 0.0645,
+          "f1-score": 0.1176,
+          "support": 62.0
+        },
+        "STR": {
+          "precision": 0.6364,
+          "recall": 0.1111,
+          "f1-score": 0.1892,
+          "support": 63.0
+        },
+        "TUM": {
+          "precision": 0.2143,
+          "recall": 0.0484,
+          "f1-score": 0.0789,
+          "support": 62.0
+        }
+      },
+      "confusion_matrix": [
+        [
+          0,
+          0,
+          0,
+          62,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          63,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          14,
+          35,
+          0,
+          6,
+          0,
+          1,
+          6
+        ],
+        [
+          0,
+          0,
+          2,
+          61,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          1,
+          53,
+          3,
+          2,
+          1,
+          1,
+          1
+        ],
+        [
+          0,
+          0,
+          16,
+          29,
+          4,
+          12,
+          0,
+          2,
+          0
+        ],
+        [
+          0,
+          0,
+          2,
+          56,
+          0,
+          0,
+          4,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          4,
+          36,
+          7,
+          4,
+          1,
+          7,
+          4
+        ],
+        [
+          0,
+          0,
+          2,
+          56,
+          1,
+          0,
+          0,
+          0,
+          3
+        ]
+      ],
+      "roc_auc_ovr_macro": 0.5859
+    },
+    "jpeg": {
+      "n": 563,
+      "f1_macro": 0.7543,
+      "balanced_accuracy": 0.7547,
+      "accuracy": 0.7549,
+      "per_class": {
+        "ADI": {
+          "precision": 0.7222,
+          "recall": 0.8254,
+          "f1-score": 0.7704,
+          "support": 63.0
+        },
+        "BACK": {
+          "precision": 0.8143,
+          "recall": 0.9194,
+          "f1-score": 0.8636,
+          "support": 62.0
+        },
+        "DEB": {
+          "precision": 0.5567,
+          "recall": 0.8571,
+          "f1-score": 0.675,
+          "support": 63.0
+        },
+        "LYM": {
+          "precision": 0.8704,
+          "recall": 0.7581,
+          "f1-score": 0.8103,
+          "support": 62.0
+        },
+        "MUC": {
+          "precision": 0.8308,
+          "recall": 0.8571,
+          "f1-score": 0.8438,
+          "support": 63.0
+        },
+        "MUS": {
+          "precision": 0.8333,
+          "recall": 0.6452,
+          "f1-score": 0.7273,
+          "support": 62.0
+        },
+        "NORM": {
+          "precision": 0.6806,
+          "recall": 0.7778,
+          "f1-score": 0.7259,
+          "support": 63.0
+        },
+        "STR": {
+          "precision": 0.9,
+          "recall": 0.5806,
+          "f1-score": 0.7059,
+          "support": 62.0
+        },
+        "TUM": {
+          "precision": 0.8,
+          "recall": 0.5714,
+          "f1-score": 0.6667,
+          "support": 63.0
+        }
+      },
+      "confusion_matrix": [
+        [
+          52,
+          10,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          3,
+          57,
+          1,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          2,
+          0,
+          54,
+          0,
+          1,
+          2,
+          2,
+          0,
+          2
+        ],
+        [
+          0,
+          0,
+          6,
+          47,
+          0,
+          0,
+          5,
+          0,
+          4
+        ],
+        [
+          4,
+          0,
+          2,
+          0,
+          54,
+          0,
+          2,
+          1,
+          0
+        ],
+        [
+          3,
+          3,
+          12,
+          0,
+          1,
+          40,
+          1,
+          2,
+          0
+        ],
+        [
+          4,
+          0,
+          3,
+          2,
+          4,
+          0,
+          49,
+          0,
+          1
+        ],
+        [
+          4,
+          0,
+          6,
+          0,
+          4,
+          6,
+          4,
+          36,
+          2
+        ],
+        [
+          0,
+          0,
+          12,
+          4,
+          1,
+          0,
+          9,
+          1,
+          36
+        ]
+      ],
+      "roc_auc_ovr_macro": 0.9473
+    }
+  }
+}

@@ -1,0 +1,11 @@
+a,b,both_right,only_a,only_b,both_wrong
+sem_preproc,equalizacao_v,861,303,208,878
+sem_preproc,aumentacao,1009,155,380,706
+sem_preproc,cnn,1102,62,938,148
+sem_preproc,cnn_aumentacao,1093,71,946,140
+equalizacao_v,aumentacao,900,169,489,692
+equalizacao_v,cnn,1020,49,1020,161
+equalizacao_v,cnn_aumentacao,1016,53,1023,158
+aumentacao,cnn,1323,66,717,144
+aumentacao,cnn_aumentacao,1322,67,717,144
+cnn,cnn_aumentacao,1997,43,42,168
