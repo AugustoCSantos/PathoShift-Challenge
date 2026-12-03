@@ -1,4 +1,2 @@
-# Rascunhos do relatório: visíveis no repositório, fora do zip de entrega (git archive)
-relatorio/ export-ignore
 # O PDF da entrega já vai na raiz do zip; não repetir dentro de codigo/
 entrega/relatorio.pdf export-ignore

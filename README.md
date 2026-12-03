@@ -77,8 +77,7 @@ Espaço em disco medido num clone limpo: `venv` com 1,5 GB, pesos da ResNet-18 c
 │   ├── error_examples.py # etapa 5: figuras de acertos e falhas
 │   └── utils.py         # seed, config, registro de execução (run.json)
 ├── run.py               # ponto de entrada único (inferencia, rapido, completo, ...)
-├── relatorio/           # relatório para o grupo ler no GitHub (fora do zip)
-├── entrega/             # o que vai no zip: relatorio.pdf e os 2 CSVs do modelo entregue (cnn_aumentacao)
+├── entrega/             # o que vai no zip: relatorio.pdf (o relatório final) e os 2 CSVs do modelo entregue (cnn_aumentacao)
 ├── config.yaml          # seed, caminhos, pré-processamento, atributos, variantes
 ├── outputs/             # métricas e tabelas (JSON/CSV versionados; PNGs não)
 ├── cache/               # atributos já calculados (não versionado)
@@ -101,7 +100,7 @@ Um ponto de entrada único, da raiz do projeto e com o venv ativo:
 | `python run.py avaliar --variants cnn` | avalia modelos já treinados | varia |
 | `python run.py erros` | figuras de acertos e falhas na validação (baseline × proposta) | ~10 s |
 | `python run.py robustez --final` | **etapa 4, rodada única**: avalia no `robustness.csv` os modelos de `experiment.robustness_models`, gera as tabelas de queda (`src/summarize.py`) e as figuras de erro | ~5–8 min |
-| `python run.py zip` | pacote de entrega em `entrega/pathoshift_crc_entrega.zip`: código commitado (sem `relatorio/`) + `entrega/relatorio.pdf` + os 2 CSVs de predição, sem imagens | segundos |
+| `python run.py zip` | pacote de entrega em `entrega/pathoshift_crc_entrega.zip`: código commitado + `entrega/relatorio.pdf` + os 2 CSVs de predição, sem imagens | segundos |
 
 **Reproduzir os CSVs entregues** (com os modelos versionados, sem retreino):
 
