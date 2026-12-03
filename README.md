@@ -42,7 +42,7 @@ F1 macro na validação e no `robustness.csv` (avaliado uma única vez, com a li
 | `cnn` | 0,944 | 0,906 | 0,037 |
 | **`cnn_aumentacao` (entregue)** | **0,949** | **0,906** | **0,043** |
 
-A proposta (equalização no canal V) não reduz a queda sob perturbação; a aumentação de cor protege mais que a normalização, e a CNN é a mais robusta. Análise completa no relatório (`entrega/relatorio.pdf`; rascunho em `relatorio/`); tabelas em `outputs/summary/` e `outputs/train/`.
+A proposta (equalização no canal V) não reduz a queda sob perturbação; a aumentação de cor protege mais que a normalização, e a CNN é a mais robusta. Análise completa no relatório (`entrega/relatorio.pdf`); tabelas em `outputs/summary/` e `outputs/train/`.
 
 ## Setup do ambiente
 
@@ -77,7 +77,7 @@ Espaço em disco medido num clone limpo: `venv` com 1,5 GB, pesos da ResNet-18 c
 │   ├── error_examples.py # etapa 5: figuras de acertos e falhas
 │   └── utils.py         # seed, config, registro de execução (run.json)
 ├── run.py               # ponto de entrada único (inferencia, rapido, completo, ...)
-├── relatorio/           # rascunho do relatório, prévia e figuras (visível no repo, fora do zip)
+├── relatorio/           # relatório para o grupo ler no GitHub (fora do zip)
 ├── entrega/             # o que vai no zip: relatorio.pdf e os 2 CSVs do modelo entregue (cnn_aumentacao)
 ├── config.yaml          # seed, caminhos, pré-processamento, atributos, variantes
 ├── outputs/             # métricas e tabelas (JSON/CSV versionados; PNGs não)
