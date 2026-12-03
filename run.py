@@ -160,7 +160,7 @@ def zipar() -> None:
     if commit is None or commit.endswith("-dirty"):
         raise SystemExit("Há alterações não commitadas: commite antes de gerar o zip.")
     ent = ROOT / "entrega"
-    pdf = ROOT / "relatorio" / "relatorio.pdf"
+    pdf = ent / "relatorio.pdf"
     needed = [ent / "predictions_validation.csv", ent / "predictions_robustness.csv", pdf]
     missing = [str(f.relative_to(ROOT)) for f in needed if not f.exists()]
     if missing:
