@@ -145,6 +145,30 @@ def main() -> None:
     print(f"\nPronto: {a.modo} em {(time.perf_counter() - t0) / 60:.1f} min. Saídas em outputs/.")
 
 
+REPO_URL = "https://github.com/AugustoCSantos/PathoShift-Challenge"
+
+
+def readme_entrega(commit: str) -> str:
+    """README da raiz do zip: o link do código no GitHub (pedido do professor) e o conteúdo."""
+    pushed = subprocess.run(["git", "branch", "-r", "--contains", commit], cwd=ROOT,
+                            capture_output=True, text=True).stdout.strip()
+    if not pushed:
+        print(f"AVISO: o commit {commit[:7]} ainda não está no GitHub; faça o push antes de entregar.")
+    return f"""# PathoShift-CRC: entrega do grupo
+
+Augusto Santos · Eduardo Chagas · Paulo Henrique
+
+**Código-fonte:** {REPO_URL}
+(versão entregue: commit `{commit[:7]}`, {REPO_URL}/tree/{commit})
+
+Conteúdo deste zip:
+
+- `relatorio.pdf`: o relatório final
+- `predictions_validation.csv` e `predictions_robustness.csv`: as predições do modelo entregue (`cnn_aumentacao`)
+- `codigo/`: cópia do repositório nesse commit; o `codigo/README.md` tem dependências, comandos, seed e configuração
+"""
+
+
 def zipar() -> None:
     """Pacote de entrega (§11.4): o código commitado + o PDF + os 2 CSVs na raiz.
 
@@ -174,6 +198,7 @@ def zipar() -> None:
             dst.writestr(item, src.read(item))
         for f in needed:
             dst.write(f, f.name)  # na raiz: relatorio.pdf e os dois CSVs
+        dst.writestr("README.md", readme_entrega(commit))
     tmp.unlink()
     with zipfile.ZipFile(out) as z:
         names = z.namelist()

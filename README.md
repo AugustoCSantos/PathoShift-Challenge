@@ -2,6 +2,8 @@
 
 Trabalho de Processamento de Imagens (entrega única): pipeline de processamento e classificação de tiles histopatológicos de tecido colorretal, com comparação entre um baseline e uma proposta de pré-processamento e teste de robustez a perturbações de brilho/contraste, compressão JPEG, desfoque e ruído.
 
+**Código-fonte:** https://github.com/AugustoCSantos/PathoShift-Challenge
+
 > Este trabalho não tem finalidade de diagnóstico clínico nem autoriza uso clínico. As predições devem ser tratadas estritamente como resultados experimentais em dados públicos e anonimizados.
 
 ## Grupo
